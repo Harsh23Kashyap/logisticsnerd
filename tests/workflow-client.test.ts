@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getSnapshot, sendAction, type Snapshot } from '../src/workflow-client';
+import { getSnapshot, sendAction, type Snapshot } from './fixtures/workflow-client';
 
 function snapshot(): Snapshot {
   return {

@@ -1,7 +1,7 @@
 import '@fontsource-variable/dm-sans';
 import './styles.css';
 import './shipments.css';
-import { demoNavigation } from './demo-navigation';
+import { navigation } from './navigation';
 import { escapeHtml as escape } from './escape-html';
 import { mountShippingChat } from './shipping-chat';
 import type { WorkspaceHelp, WorkspaceStage } from './domain/workspace-guide';
@@ -169,7 +169,7 @@ function trackingPanel() {
 }
 
 function render() {
-  app.innerHTML = `<main class="shipping-page">${demoNavigation('shipments')}<header class="shipping-header"><div><div class="eyebrow">CUSTOMER SHIPPING</div><h1>From reserved to delivered.</h1><p>Prepare customer shipments, dispatch reserved goods and follow delivery updates. Inventory changes when the shipment leaves.</p></div>${data ? `<div class="shipping-actions">${button('Refresh','type="button" id="refresh"','quiet')}</div>` : ''}</header><div class="shipping-feedback${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
+  app.innerHTML = `<main class="shipping-page">${navigation('shipments')}<header class="shipping-header"><div><div class="eyebrow">CUSTOMER SHIPPING</div><h1>From reserved to delivered.</h1><p>Prepare customer shipments, dispatch reserved goods and follow delivery updates. Inventory changes when the shipment leaves.</p></div>${data ? `<div class="shipping-actions">${button('Refresh','type="button" id="refresh"','quiet')}</div>` : ''}</header><div class="shipping-feedback${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
     ${!data ? `<section class="shipping-panel"><p>${loading ? 'Loading shipping…' : 'Could not load shipping. Start the backend and try again.'}</p>${!loading ? button('Retry', 'type="button" id="retry-load"') : ''}</section>` : `<p class="shipping-note">Shipping</p><div class="shipping-steps" aria-label="Shipping steps"><span>1. Choose order</span><span>2. Prepare shipment</span><span>3. Dispatch goods</span><span>4. Follow delivery</span></div><div class="shipping-grid">${customerPanel()}${draftPanel()}${linePanel()}${detailPanel()}${trackingPanel()}<section class="shipping-panel shipping-wide" id="stock-levels"><h2>Inventory by location</h2><p>On hand is physical stock. Reserved stock is held for customer orders. Available is on hand minus reserved.</p>${data.stock.length ? table(['Item','Location','On hand','Reserved','Available'], data.stock.map(value => [referenceName(value.item_id),referenceName(value.location_id),value.on_hand,value.reserved,value.available])) : empty('No stock recorded yet.', 'Receive goods in Purchasing to start the inventory ledger.')}</section></div>`}</main>`;
   bind();
 }

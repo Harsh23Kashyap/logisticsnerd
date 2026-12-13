@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { requestOriginAllowed } from './request-origin.mjs';
+import { requestOriginAllowed } from '../../server/request-origin.mjs';
 
-const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const endpoint = '/api/demo/workflow';
 const actions = new Set([
   'create_order', 'reserve', 'compare', 'approve', 'receive_x', 'receive_y',

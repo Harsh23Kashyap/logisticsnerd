@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
-import { createPythonDemoWorker, workflowDemoMiddleware } from '../server/workflow-demo.mjs';
+import { createPythonDemoWorker, workflowDemoMiddleware } from './fixtures/workflow-demo.mjs';
 
 async function request(middleware, {
   method = 'POST', path = '/api/demo/workflow', body = { action: 'reserve' },

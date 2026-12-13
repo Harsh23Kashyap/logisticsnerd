@@ -2,8 +2,9 @@ FROM node:24-bookworm-slim AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html supplier-comparison.html shipping-lab.html purchasing.html business.html shipments.html vite.config.mjs vite.server.config.mjs tsconfig.json ./
+COPY index.html purchasing.html business.html shipments.html vite.config.mjs vite.server.config.mjs tsconfig.json ./
 COPY src ./src
+COPY docs/standalone/local-ai/knowledge.3.json docs/standalone/local-ai/logistics.1.json ./docs/standalone/local-ai/
 COPY server ./server
 COPY public ./public
 RUN npm run build:production
@@ -12,7 +13,7 @@ RUN npm prune --omit=dev
 FROM node:24-bookworm-slim
 ARG PG_MAJOR=17
 ENV NODE_ENV=production PORT=8080 APP_ROOT=/app PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    WORKFLOW_DEMO_PYTHON=/opt/venv/bin/python PATH=/opt/venv/bin:/usr/lib/postgresql/${PG_MAJOR}/bin:$PATH
+    LOGISTICS_PYTHON=/opt/venv/bin/python PATH=/opt/venv/bin:/usr/lib/postgresql/${PG_MAJOR}/bin:$PATH
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates curl gnupg tini \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \

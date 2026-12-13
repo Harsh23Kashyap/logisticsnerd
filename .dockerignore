@@ -13,7 +13,11 @@ __pycache__
 *.pyc
 tests
 tests_*
-docs
+docs/**
+!docs/standalone/
+!docs/standalone/local-ai/
+!docs/standalone/local-ai/knowledge.3.json
+!docs/standalone/local-ai/logistics.1.json
 supabase/.temp
 
 **/.env

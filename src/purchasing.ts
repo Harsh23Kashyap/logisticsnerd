@@ -1,7 +1,7 @@
 import '@fontsource-variable/dm-sans';
 import './styles.css';
 import './purchasing.css';
-import { demoNavigation } from './demo-navigation';
+import { navigation } from './navigation';
 import { escapeHtml as escape } from './escape-html';
 import { mountShippingChat } from './shipping-chat';
 import { parseReceiptSplits, ReceiptFormError, receiptIssues, type ReceiptHelp, type ReceiptIssueCode, type ReceiptOutcome, type ReceiptStage } from './domain/receiving-guide';
@@ -91,7 +91,7 @@ function render() {
   const draft = data?.purchase_orders.filter(po => po.status === 'draft') ?? [];
   const approved = data?.purchase_orders.filter(po => po.status === 'approved') ?? [];
   const draftLines = data?.purchase_lines.filter(line => draft.some(po => po.id === line.purchase_order_id)) ?? [];
-  app.innerHTML = `<main class="purchasing-page">${demoNavigation('purchasing')}<header class="purchasing-header"><div><div class="eyebrow">PURCHASING WORKSPACE</div><h1>From quote to receipt.</h1><p>Save supplier terms, approve purchases and receive deliveries. Approval commits the purchase; stock changes only when goods arrive.</p></div>${loaded ? '<button class="purchasing-button secondary" id="refresh-workspace">Refresh</button>' : ''}</header>
+  app.innerHTML = `<main class="purchasing-page">${navigation('purchasing')}<header class="purchasing-header"><div><div class="eyebrow">PURCHASING WORKSPACE</div><h1>From quote to receipt.</h1><p>Save supplier terms, approve purchases and receive deliveries. Approval commits the purchase; stock changes only when goods arrive.</p></div>${loaded ? '<button class="purchasing-button secondary" id="refresh-workspace">Refresh</button>' : ''}</header>
     <div class="purchasing-message${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
     ${!loaded ? `<section class="purchasing-panel"><p>${loading ? 'Loading purchasing…' : 'Could not load purchasing. Start the backend and try again.'}</p>${!loading ? '<button class="purchasing-button" id="retry-load">Retry</button>' : ''}</section>` : `
     <p class="purchasing-connection">Purchasing</p>

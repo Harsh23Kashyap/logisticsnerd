@@ -1,7 +1,7 @@
 import '@fontsource-variable/dm-sans';
 import './styles.css';
 import './business.css';
-import { demoNavigation } from './demo-navigation';
+import { navigation } from './navigation';
 import { escapeHtml as escape } from './escape-html';
 import { mountShippingChat } from './shipping-chat';
 import type { WorkspaceHelp, WorkspaceStage } from './domain/workspace-guide';
@@ -153,7 +153,7 @@ function customizationPanel(table: BusinessTable) {
 
 function render() {
   const table = currentTable();
-  app.innerHTML = `<main class="business-page">${demoNavigation('business')}<header class="business-header"><div><div class="eyebrow">BUSINESS WORKSPACE</div><h1>${escape(catalog?.setup?.business_name ?? 'Make room for your business.')}</h1><p>Set up your business, keep your records together and enter customer orders.</p></div>${catalog ? `<div class="business-actions business-header-actions">${button('Business settings','type="button" id="open-setup"','quiet')}${button('Refresh','type="button" id="refresh-workspace"','quiet')}</div>` : ''}</header><div class="business-feedback${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
+  app.innerHTML = `<main class="business-page">${navigation('business')}<header class="business-header"><div><div class="eyebrow">BUSINESS WORKSPACE</div><h1>${escape(catalog?.setup?.business_name ?? 'Make room for your business.')}</h1><p>Set up your business, keep your records together and enter customer orders.</p></div>${catalog ? `<div class="business-actions business-header-actions">${button('Business settings','type="button" id="open-setup"','quiet')}${button('Refresh','type="button" id="refresh-workspace"','quiet')}</div>` : ''}</header><div class="business-feedback${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
     ${!catalog ? `<section class="business-panel"><p>${loading ? 'Loading your workspace…' : 'Could not load your workspace. Start the backend and try again.'}</p>${!loading ? button('Retry', 'type="button" id="retry-load"') : ''}</section>` : !catalog.setup || showSetup ? setupPanel() : `<p class="business-note">Local business workspace · OperationsNerd integration pending</p><div class="business-layout"><aside class="business-sidebar"><nav class="business-panel business-table-nav" aria-label="Record tables"><h2>Your records</h2>${catalog.tables.map(item => `<button type="button" data-table="${escape(item.slug)}" aria-pressed="${item.slug === selected}">${escape(item.label)}<small>${(records.get(item.slug) ?? []).filter(record => !record.archived).length}</small></button>`).join('')}</nav><a class="business-button secondary" href="/purchasing.html">Open purchasing →</a></aside><div class="business-main">${table ? recordsPanel(table) + editorPanel(table) + customizationPanel(table) : '<section class="business-panel"><p>No record tables are available yet.</p></section>'}</div></div>`}</main>`;
   bind();
 }

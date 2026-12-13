@@ -1,5 +1,7 @@
 # Local order workflow demo
 
+> Historical record. See the [current workspace and guide](../../README.md) for this checkout.
+
 The browser demo uses the main branch's fonts, colors and layout components with the actual standalone Python rules. The original supplier comparison is preserved at `/supplier-comparison.html`; its default total-price contract and cache keys are preserved. The workflow adds an explicit unit-price mode with separate cache identity.
 
 This is one disposable, in-memory demo session with fixed company/stock fixtures. Choose prepared synthetic supplier terms or Baseten AI estimates. It does not connect to OperationsNerd, authoritative inventory storage, real authentication, suppliers or accounting; Redis stores estimates only. The original approval gates for persistent integration remain in place.
