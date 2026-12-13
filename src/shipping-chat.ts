@@ -1,4 +1,6 @@
 import './shipping-chat.css';
+import { milestone } from './domain/workspace-guide';
+import { asksForCheck, guideText } from './domain/guide-language';
 import { topics } from '../server/logistics-library.mjs';
 import { escapeHtml } from './escape-html';
 import { brandMark, icon } from './icons';
@@ -67,6 +69,12 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
       <div class="shipping-chat-controls">
         <button class="shipping-chat-tool" type="button" data-return hidden>${icon('back')} Back to chat</button>
         ${getOrderRef ? '<button class="shipping-chat-tool" type="button" data-split-shortcut hidden>Plan a split shipment</button>' : ''}
+        <div class="shipping-chat-shortcuts" hidden>
+          <button type="button" class="shipping-chat-tool" data-next>What next?</button>
+          <button type="button" class="shipping-chat-tool" data-check>Check my work</button>
+          <button type="button" class="shipping-chat-tool" aria-expanded="false" aria-controls="guide-tools" data-tools>More tools</button>
+        </div>
+        <div id="guide-tools" hidden>
         ${records ? `<label class="shipping-chat-context" hidden>Record context
           <select><option value="">General help</option>
             ${records.choices.map(choice => `<option value="${choice.kind}">${escape(choice.label)}</option>`).join('')}
@@ -81,11 +89,13 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
         </details>` : ''}
         ${helpControls.length ? `<div class="shipping-chat-context shipping-chat-form-help" hidden>
           <div>${helpControls.map(help => `<button class="shipping-chat-tool" type="button" data-form-help="${help.workflow}">${escape(help.label)}</button>`).join('')}</div>
-          <select aria-label="Guide detail"><option value="guided">Guided</option><option value="concise">Concise</option></select>
+          <select aria-label="Guide detail"><option value="guided">Beginner · step by step</option><option value="concise">Short answers</option></select>
         </div>` : ''}
         <select class="shipping-chat-library" aria-label="Browse logistics topics" data-library hidden>
           <option value="">Browse logistics topics…</option>
         </select>
+        </div>
+        <p class="shipping-chat-selection" hidden></p>
         <p class="shipping-chat-problem" role="status" hidden></p>
         <form class="shipping-chat-form" hidden>
           <textarea id="shipping-chat-question" aria-label="Your question" placeholder="Ask a question…" rows="1" maxlength="1000"></textarea>
@@ -136,9 +146,33 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   let activeHelp: FormHelpRequest['active'];
   let activeForm: string | undefined;
   let invalidField: FormFieldIssue | undefined;
+  const shortcuts = host.querySelector<HTMLElement>('.shipping-chat-shortcuts')!;
+  const tools = host.querySelector<HTMLElement>('#guide-tools')!;
+  const toggle = host.querySelector<HTMLButtonElement>('[data-tools]')!;
+  const contextNote = host.querySelector<HTMLElement>('.shipping-chat-selection')!;
+  function setTools(open: boolean) {
+    tools.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Hide tools' : 'More tools';
+    contextNote.hidden = open || !recordContext?.value;
+    contextNote.textContent = contextNote.hidden ? '' : 'Checking: ' + recordContext?.selectedOptions[0]?.text;
+  }
+  toggle.addEventListener('click', () => setTools(Boolean(tools.hidden)));
+  host.querySelector('[data-next]')!.addEventListener('click', () => void answer('What next?'));
+  host.querySelector('[data-check]')!.addEventListener('click', () => void answer('Check my work'));
+  function checkCurrentForm() {
+    const forms = helpControls.flatMap(control => control.formIds ?? [])
+      .map(id => document.getElementById(id)).filter(form => form instanceof HTMLFormElement);
+    const current = forms.find(form => form.id === activeForm) ?? (forms.length === 1 ? forms[0] : undefined);
+    if (current && !warnedField?.matches(':invalid')) {
+      warnAbout(current.querySelector('input:invalid,select:invalid,textarea:invalid'));
+    }
+  }
+  let warnedField: Element | undefined;
   const alert = host.querySelector<HTMLElement>('.shipping-chat-problem')!;
   function clearProblem() {
     invalidField = undefined;
+    warnedField = undefined;
     alert.hidden = true;
     alert.textContent = '';
   }
@@ -347,10 +381,15 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
 
   async function answer(input: string, focus?: FormHelpRequest['focus']) {
     if (generation || form.hidden || !input.trim()) return;
+    if (!tools.hidden) {
+      if (tools.contains(document.activeElement)) question.focus({preventScroll:true});
+      setTools(false);
+    }
     clearWorkflow();
     if (turns.some(turn => turn.reply?.checkedLabel === 'Confirmed action' || turn.reply?.actionReview)) invalidateRecords();
     const controller = new AbortController();
     const selected = selection();
+    if (!selected && asksForCheck(guideText(input))) checkCurrentForm();
     const forms = helpControls.flatMap(control => control.snapshot() ?? []);
     const help: FormHelpRequest | undefined = helpControls.length ? {
       focus, active: activeHelp, activeForm, unavailable: !forms.length, depth: detail?.value === 'concise' ? 'concise' : 'guided', forms, invalidField,
@@ -535,6 +574,8 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     generation = undefined;
     verifyingRecords = false;
     activeHelp = undefined;
+    if (recordContext) recordContext.value = '';
+    setTools(false);
     clearProblem();
     turns = [];
     keepGuideHistory(turns);
@@ -560,11 +601,39 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     void answer(help.prompt, help.workflow);
   }));
   reviewButton?.addEventListener('click', () => { void checkAction(); });
+  function warnAbout(field: EventTarget | null) {
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+      || !field.isConnected || !field.willValidate || field.validity.valid) return;
+    const problem = formFieldIssue(field, helpControls);
+    if (!problem) return;
+    warnedField = field;
+    invalidField = problem;
+    activeHelp = problem.workflow;
+    activeForm = problem.form;
+    const message = field.validity.customError ? field.validationMessage
+      : problem.problem === 'required' ? 'Fill in “' + problem.field + '” to continue.'
+      : field instanceof HTMLInputElement && field.validity.rangeOverflow ? 'The most you can enter for “' + problem.field + '” is ' + field.max + '.'
+      : field instanceof HTMLInputElement && field.validity.rangeUnderflow ? 'Enter at least ' + field.min + ' for “' + problem.field + '”.'
+      : 'Check “' + problem.field + '”. ' + field.validationMessage;
+    if (alert.textContent !== message) alert.textContent = message;
+    alert.hidden = false;
+  }
+
+  function updateMilestone() {
+    if (warnedField && !warnedField.isConnected) clearProblem();
+    const state = helpControls.find(control => control.workflow !== 'receiving')?.snapshot();
+    const task = state && state.workflow !== 'receiving' ? milestone(state) : '';
+    host.querySelector<HTMLElement>('#shipping-chat-status')!.textContent =
+      screen + (task ? ' · ' + task : browserOnly ? ' · Browser guide' : ' · Local guide');
+  }
   if (records || helpControls.length) {
     const app = document.querySelector('#app');
+    if (app) new MutationObserver(updateMilestone).observe(app, {childList:true, subtree:true});
+    app?.addEventListener('focusout', event => warnAbout(event.target));
     app?.addEventListener('focusin', event => {
       const form = event.target instanceof Element && event.target.closest('form');
       if (!form) return;
+      if (form.id !== activeForm) clearProblem();
       activeForm = form.id;
       activeHelp = helpControls.find(help => help.formIds?.includes(form.id))?.workflow;
     });
@@ -572,27 +641,27 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
       if (!(event.target instanceof Element)) return;
       const form = event.target.closest('form');
       if (form) activeHelp = helpControls.find(help => help.formIds?.includes(form.id))?.workflow;
-      if (form) clearProblem();
+      if (form) {
+        if (warnedField === event.target || (warnedField && !warnedField.matches(':invalid'))) clearProblem();
+        // Report upper limits immediately. Let users finish typing dates and minimum values.
+        if (event.target instanceof HTMLInputElement && event.target.validity.rangeOverflow) warnAbout(event.target);
+        if (event.type === 'change') {
+          warnAbout(event.target);
+          // A different selection can lower the limit on an existing quantity.
+          if (event.target instanceof HTMLSelectElement) {
+            const quantity = form.querySelector<HTMLInputElement>('input[type=number]:out-of-range');
+            if (quantity?.validity.rangeOverflow) warnAbout(quantity);
+          }
+        }
+      }
       if (form || event.target.id === 'saved-receipt' || event.target instanceof HTMLSelectElement) invalidateRecords();
     };
     app?.addEventListener('input', invalidateFormReview);
     app?.addEventListener('change', invalidateFormReview);
     app?.addEventListener('invalid', event => {
-      const problem = formFieldIssue(event, helpControls);
-      if (problem) {
-        const form = document.getElementById(problem.form);
-        const firstInvalid = form?.querySelector('input:invalid,select:invalid,textarea:invalid');
-        if (event.target === firstInvalid) {
-          invalidField = problem;
-          const field = firstInvalid as HTMLInputElement;
-          alert.textContent = problem.problem === 'required' ? 'Fill in “' + problem.field + '” to continue.'
-            : field.validity.rangeOverflow ? 'The most you can enter for “' + problem.field + '” is ' + field.max + '.'
-            : field.validity.rangeUnderflow ? 'Enter at least ' + field.min + ' for “' + problem.field + '”.'
-            : 'Check “' + problem.field + '”. ' + field.validationMessage;
-          alert.hidden = false;
-          alert.scrollIntoView({block:'nearest'});
-        }
-        activeHelp = problem.workflow;
+      const field = event.target;
+      if (field instanceof Element && field === field.closest('form')?.querySelector('input:invalid,select:invalid,textarea:invalid')) {
+        warnAbout(field);
         invalidateRecords();
       }
     }, true);
@@ -604,12 +673,13 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     host.hidden = false;
     form.hidden = false;
     library.hidden = false;
+    shortcuts.hidden = false;
     if (recordContext) recordContext.closest('label')!.hidden = false;
     if (actionPanel) actionPanel.hidden = false;
     if (formHelp) formHelp.hidden = false;
     if (detail) detail.value = guideDetail();
     host.querySelector<HTMLElement>('.shipping-chat-note')!.hidden = false;
-    host.querySelector<HTMLElement>('#shipping-chat-status')!.textContent = screen + (browserOnly ? ' · Browser guide' : ' · Local guide');
+    updateMilestone();
     host.querySelector<HTMLElement>('[data-welcome-copy]')!.textContent =
       screen === 'Business' ? 'Start with your business, then add an item, a customer and their order.'
       : screen === 'Shipping' ? 'Choose a customer order to plan a shipment or record a delivery update.'
@@ -651,6 +721,8 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
       activeForm = undefined;
       clearProblem();
       if (recordContext) recordContext.value = '';
+      setTools(false);
+      updateMilestone();
       if (detail) detail.value = guideDetail();
       restoreConversation();
     }

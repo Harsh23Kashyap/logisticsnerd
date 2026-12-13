@@ -605,3 +605,29 @@
   border-radius: 6px;
   font-size: 13px;
 }
+
+.shipping-chat-shortcuts {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.shipping-chat-shortcuts .shipping-chat-tool {
+  flex: auto;
+  margin: 0;
+  padding: 7px 4px;
+  font-size: 12px;
+}
+.shipping-chat-shortcuts [aria-expanded=true] {
+  background: #eef3e9;
+  border-color: var(--green);
+}
+.shipping-chat-selection {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-size: 12px;
+}
+#guide-tools {
+  margin-bottom: 8px;
+  padding: 8px 2px 0;
+  border-top: 1px solid var(--chat-line);
+}

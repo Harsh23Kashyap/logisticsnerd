@@ -129,13 +129,12 @@ function fieldLabel(label: HTMLLabelElement) {
     .map(node => node.textContent ?? '').join('').trim().replace(/\s*\*$/, '').slice(0, 70);
 }
 
-export function formFieldIssue(event: Event, controls: FormHelpControl[]): FormFieldIssue | undefined {
-  const field = event.target;
+export function formFieldIssue(field: EventTarget | null, controls: FormHelpControl[]): FormFieldIssue | undefined {
   if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
   const form = field.form?.id;
   const workflow = controls.find(control => form && control.formIds?.includes(form))?.workflow;
   const label = field.labels?.item(0);
-  if (!form || !workflow || workflow === 'receiving' || !label) return;
+  if (!form || !workflow || !label) return;
   const { valueMissing, rangeOverflow, rangeUnderflow } = field.validity;
   const problem = valueMissing ? 'required' : rangeOverflow || rangeUnderflow ? 'outside-range' : 'format';
   return { workflow, form, field: fieldLabel(label), problem };
