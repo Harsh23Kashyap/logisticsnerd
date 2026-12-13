@@ -17,7 +17,7 @@ Use **Browse logistics topics** for short explanations and examples. Try **What 
 
 To check a saved delivery locally, note its receipt number after saving. In **Purchasing → Purchase progress**, enter it in **Receipt number for chat**, select **More tools → Record context → Saved receipt** in chat and ask **Which purchase order is this receipt linked to?** For a delivery still on the form, choose **Selected receipt line**. The guide checks one purchase line at a time.
 
-Ordinary conversation, the open panel and an unsent general question follow you between pages in the same tab. Use **Clear conversation** to erase the history. Keep passwords and confidential information out of chat. A record check expires when you change the form or leave the page. A confirmed review shows instructions. Only the workspace form saves a change.
+Ordinary conversation, the open panel and an unsent general question follow you between pages in the same tab. Use **More tools → Clear conversation → Clear chat** to erase the history and draft. Keep passwords and confidential information out of chat. A record check expires when you change the form or leave the page. A confirmed review shows instructions. Only the workspace form saves a change.
 
 ### Local setup
 
