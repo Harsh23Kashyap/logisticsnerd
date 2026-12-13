@@ -9,7 +9,7 @@ export const asksNext = text => /\b(?:finished|done|saved|completed) (?:that|it|
   'where should i start', 'walk me through my first order', 'i m new', 'first time here',
   'where am i', 'how far along', 'what is left to do', 'what s left to do', 'what have i missed',
   'talk me through', 'i don t understand this', 'i don t know anything about logistics', 'i know nothing about logistics', 'never used this', 'never used anything like this',
-  'i have no idea what to do', 'no idea what i m doing', 'i don t know where to start',
+  'no idea where to start', 'no clue where to start', 'i have no idea what to do', 'no idea what i m doing', 'i don t know where to start',
   'show me around', 'walk me through this', 'i m a beginner', 'where was i', 'where am i up to',
   'i skipped a step', 'i missed a step', 'what did i miss', 'what comes next', 'what do i click', 'what do i do here', 'what do i do first', 'i just signed up',
 ]);
