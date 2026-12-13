@@ -112,6 +112,11 @@ class FulfillmentApiTests(PostgresCase):
         self.assertEqual(allocated['facts']['Existing allocation'], allocation['id'])
         self.assertIn('allocate', allocated['blockers'])
         self.assertEqual(self.guide_records(kind='approval', purchase_order_id=purchase['id'])['blockers'], {})
+        from unittest.mock import patch
+        with patch('logistics_persistence.guide_records.datetime') as clock:
+            clock.now.return_value = now + timedelta(days=3)
+            stale = self.guide_records(kind='approval', purchase_order_id=purchase['id'])
+            self.assertIn('quote expiry', stale['blockers']['approve'])
         self.purchase_post(f'/orders/{purchase["id"]}/approve', dict(idempotency_key='approve'), 200)
         expected_receipt = self.guide_records(kind='receipt', purchase_line_id=line['id'])
         self.assertEqual(expected_receipt['facts']['Outstanding quantity'], 6)
@@ -123,6 +128,9 @@ class FulfillmentApiTests(PostgresCase):
                 po_line_id=line['id'], item_id=self.item, location_id=self.location, quantity=6,
                 allocations=[dict(purchase_allocation_id=allocation['id'], demand_line_id=self.demand_a,
                                   quantity=6)])]))
+        link = self.guide_records(kind='saved', receipt_id=receipt['receipt_id'])
+        self.assertEqual(link['facts'], {'Receipt': receipt['receipt_id'], 'Linked purchases': f"#{purchase['id']}"})
+        self.guide_records(404, kind='saved', receipt_id=99999)
         reservation = receipt['lines'][0]['reservations'][0]['reservation_id']
         shipment_id = self.draft()
         body = dict(reservation_id=reservation, quantity=4, idempotency_key='shipping-line')

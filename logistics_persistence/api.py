@@ -117,11 +117,14 @@ class WorkspaceService:
         }
         result = {name: conn.execute(f"SELECT * FROM logistics.{table}").fetchall() for name, table in tables.items()}
         from .records import decorate_references
+        from .fulfillment import local_order_labels
         result["references"] = decorate_references(conn, result["references"])
         for row in result["stock"]:
             row["available"] = row["on_hand"] - row["reserved"]
         from .purchasing import _demand_position
+        order_labels = local_order_labels(conn) if result["demands"] else {}
         for demand in result["demands"]:
+            demand["order_number"] = order_labels.get(demand["order_ref"], {}).get("order_number", demand["order_ref"])
             position = _demand_position(conn, demand["id"])
             demand["reserved_quantity"] = position["reserved"]
             demand["inbound_quantity"] = position["inbound"]

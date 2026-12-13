@@ -11,8 +11,9 @@ from .http_models import Input, PositivePathInt
 
 
 class GuideSelection(Input):
-    kind: Literal['allocation', 'approval', 'receipt', 'shipping']
+    kind: Literal['allocation', 'approval', 'receipt', 'saved', 'shipping']
     demand_line_id: PositivePathInt | None = None
+    receipt_id: PositivePathInt | None = None
     purchase_line_id: PositivePathInt | None = None
     purchase_order_id: PositivePathInt | None = None
     order_ref: Annotated[str, Field(min_length=1, max_length=200)] | None = None
@@ -23,6 +24,7 @@ class GuideSelection(Input):
         required = {
             'allocation': {'demand_line_id', 'purchase_line_id'},
             'approval': {'purchase_order_id'},
+            'saved': {'receipt_id'},
             'receipt': {'purchase_line_id'},
             'shipping': {'order_ref'},
         }[self.kind]
@@ -87,6 +89,42 @@ def _allocation(conn, selection, at, facts, blockers):
         blockers['allocate'] = 'The selected lines are not eligible for a new allocation in Purchasing. Check the purchase status, quantities and existing allocations.'
 
 
+def _terms_blocker(conn, po, demands, at):
+    """Reuse the purchase command's quote rules without locks or mutations."""
+    quotes = {row['id']: row for row in conn.execute(
+        "SELECT * FROM logistics.quote_versions WHERE id = ANY(%s)",
+        ([line['quote_version_id'] for line in po['lines']],)).fetchall()}
+    costs = Counter()
+    for line in po['lines']:
+        quote = quotes.get(line['quote_version_id'])
+        if not quote or quote['source'] != 'supplier' or quote['item_id'] != line['item_id']:
+            return 'Check the supplier quote and item for each purchase line.'
+        try:
+            rule = purchasing._quote_rule(quote)
+            cost = rule.cost(line['quantity'])
+            portions = line['allocations']
+            for portion in portions:
+                demand = demands[portion['demand_line_id']]
+                if demand['item_id'] != line['item_id'] or demand['currency'] != po['currency']:
+                    return 'Check that the item and currency match the customer line.'
+                rule.validate_at(at, demand['required_by'], po['currency'])
+        except ValueError:
+            return 'Keep this purchase in draft. Check the quote expiry, currency, quantity and expected delivery against the customer deadline.'
+        shares = [a['cost_share_minor'] for a in portions]
+        if len(shares) == 1 and shares[0] is None:
+            shares = [cost]
+        budgeted = any(demands[a['demand_line_id']]['budget_minor'] is not None for a in portions)
+        if (budgeted or any(share is not None for share in shares)) and (None in shares or sum(shares) != cost):
+            return 'Check the allocation cost shares. They must add up to the purchase line cost.'
+        for allocation, share in zip(portions, shares, strict=True):
+            costs[allocation['demand_line_id']] += share or 0
+    for line_id, cost in costs.items():
+        budget = demands[line_id]['budget_minor']
+        if budget is not None and purchasing._demand_position(conn, line_id)['committed_minor'] + cost > budget:
+            return 'This purchase would exceed the customer line budget. Keep it in draft.'
+    return None
+
+
 def _approval(conn, selection, at, actor_ref, facts, blockers):
     po = purchasing.get_purchase_order(conn, purchase_order_id=selection.purchase_order_id)
     lines = po['lines']
@@ -97,7 +135,7 @@ def _approval(conn, selection, at, actor_ref, facts, blockers):
         for allocation in line['allocations']:
             demand_totals[allocation['demand_line_id']] += allocation['quantity']
     demands = conn.execute("""
-        SELECT id, quantity FROM logistics.demand_lines WHERE id = ANY(%s) ORDER BY id
+        SELECT id, quantity, item_id, currency, required_by, budget_minor FROM logistics.demand_lines WHERE id = ANY(%s) ORDER BY id
     """, (sorted(demand_totals),)).fetchall()
     fully_allocated = bool(lines) and all(
         sum(a['quantity'] for a in line['allocations']) == line['quantity'] for line in lines)
@@ -114,8 +152,20 @@ def _approval(conn, selection, at, actor_ref, facts, blockers):
                   'Allocations fit current shortage': 'Yes' if shortage_fits else 'No',
                   'Approval permission verified': 'Yes' if approver else 'No'})
     facts.update({f'Usable free stock for item #{item}': quantity for item, quantity in usable.items()})
-    if po['status'] != 'draft' or not approver or not fully_allocated or not shortage_fits or any(q > 0 for q in usable.values()):
-        blockers['approve'] = 'The selected purchase does not pass the current status, permission, allocation, shortage and stock checks. Recheck the facts before approval.'
+    if po['status'] != 'draft':
+        blockers['approve'] = 'This purchase is no longer a draft. Refresh Purchasing and check its current status.'
+    elif not approver:
+        blockers['approve'] = 'Ask an authorized approver to review this purchase. An employee record alone does not grant approval rights.'
+    elif not fully_allocated:
+        blockers['approve'] = 'Allocate the full quantity of each purchase line to customer demand before approval.'
+    elif not shortage_fits:
+        blockers['approve'] = 'The purchase exceeds the current shortage. Refresh and check Remaining to buy.'
+    elif any(usable.values()):
+        blockers['approve'] = 'Usable free stock remains. Have an authorized operator reserve it first, then check Remaining to buy.'
+    else:
+        issue = _terms_blocker(conn, po, {row['id']: row for row in demands}, at)
+        if issue:
+            blockers['approve'] = issue
 
 
 def _receipt(conn, selection, facts, blockers):
@@ -165,7 +215,21 @@ def read_selection(conn, selection, actor_ref):
         _shipping(conn, selection, facts, blockers)
     else:
         with fulfillment._snapshot(conn):
-            if selection.kind == 'allocation':
+            if selection.kind == 'saved':
+                rows = conn.execute('''
+                    SELECT DISTINCT p.purchase_order_id
+                    FROM logistics.receipt_lines l
+                    LEFT JOIN logistics.purchase_order_lines p ON p.id=l.po_line_id
+                    WHERE l.receipt_id=%s ORDER BY p.purchase_order_id
+                ''', (selection.receipt_id,)).fetchall()
+                if not rows:
+                    raise NotFound('Receipt not found.')
+                orders = [f"#{row['purchase_order_id']}" for row in rows if row['purchase_order_id'] is not None]
+                facts['Receipt'] = selection.receipt_id
+                facts['Linked purchases'] = ', '.join(orders) or 'None'
+                if len(orders) < len(rows):
+                    facts['Unlinked portions'] = 'Yes'
+            elif selection.kind == 'allocation':
                 _allocation(conn, selection, at, facts, blockers)
             elif selection.kind == 'approval':
                 _approval(conn, selection, at, actor_ref, facts, blockers)

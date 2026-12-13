@@ -63,7 +63,7 @@ def _shipments(conn):
     """).fetchall()]
 
 
-def _local_order_labels(conn):
+def local_order_labels(conn):
     names = conn.execute("""SELECT
         to_regclass('logistics.record_customer_orders') AS orders,
         to_regclass('logistics.record_customers') AS customers""").fetchone()
@@ -78,7 +78,7 @@ def _local_order_labels(conn):
 
 
 def _orders(conn, reservations, shipments):
-    labels = _local_order_labels(conn)
+    labels = local_order_labels(conn)
     result = {}
 
     def order(reference):
