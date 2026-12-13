@@ -116,14 +116,16 @@ class WorkspaceService:
             "allocations": "purchase_allocations", "stock": "stock_levels",
         }
         result = {name: conn.execute(f"SELECT * FROM logistics.{table}").fetchall() for name, table in tables.items()}
-        from .records import decorate_references
+        from .records import decorate_references, order_progress
         from .fulfillment import local_order_labels
         result["references"] = decorate_references(conn, result["references"])
         for row in result["stock"]:
             row["available"] = row["on_hand"] - row["reserved"]
         from .purchasing import _demand_position
         order_labels = local_order_labels(conn) if result["demands"] else {}
+        progress = order_progress(conn, {row["order_ref"] for row in result["demands"]})
         for demand in result["demands"]:
+            demand["order_progress"] = progress.get(demand["order_ref"])
             demand["order_number"] = order_labels.get(demand["order_ref"], {}).get("order_number", demand["order_ref"])
             position = _demand_position(conn, demand["id"])
             demand["reserved_quantity"] = position["reserved"]

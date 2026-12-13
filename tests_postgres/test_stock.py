@@ -233,7 +233,11 @@ class StockTests(PostgresCase):
         self.assertEqual(stock.reserved(self.conn,self.item),1)
 
     def test_fifteen_chairs_split_sources_partial_receipts_two_shipments(self):
+        from logistics_persistence.records import order_progress
         d=self._demand(15)
+        def progress():
+            return order_progress(self.conn, [d["order_ref"]])[d["order_ref"]]
+        self.assertEqual(progress(), "purchasing")
         stock.open_stock(self.conn,self.item,4,"count","opening")
         opening=stock.reserve(self.conn,self.item,15,d["external_key"],"reserve-opening")
         pa,la,aa=self._po(6,[(d["id"],6)])
@@ -249,6 +253,7 @@ class StockTests(PostgresCase):
             response=stock.receive_delivery(self.conn,key,[self._line(lid,amount,[(aid,d["id"],amount)])],key,"2026-10-27")
             return response["lines"][0]["reservations"][0]["reservation_id"]
         check((4,4,11,0))
+        self.assertEqual(progress(), "partial")
         a1=receive(la,aa[0][0],3,"A-first"); check((7,7,8,0))
         a2=receive(la,aa[0][0],3,"A-second"); check((10,10,5,0))
         one=stock.create_shipment(self.conn,"S1","shipment-1")["shipment_id"]
@@ -265,8 +270,10 @@ class StockTests(PostgresCase):
         self.assertEqual(status(),"shipped")
         stock.record_tracking_event(self.conn,one,"delivered","2026-10-27T12:00:00Z","delivered-1")
         self.assertEqual(status(),"shipped")
+        self.assertEqual(progress(), "shipped")
         stock.record_tracking_event(self.conn,two,"delivered","2026-10-27T13:00:00Z","delivered-2")
         self.assertEqual(status(),"delivered")
+        self.assertEqual(progress(), "delivered")
         self.assertEqual(len(snapshots),7)
 
     def test_shipping_passes_held_lot_when_other_allocated_stock_is_usable(self):

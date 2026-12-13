@@ -277,13 +277,37 @@ def _present(conn, table, row, fields=None):
         "values": {field["slug"]: row.get(field["slug"]) for field in (fields if fields is not None else _fields(conn, table))}, "system": system})
 
 
+def order_progress(conn, references):
+    """Only advance an order when every demand line has reached the milestone."""
+    if not references:
+        return {}
+    rows = conn.execute("""
+        SELECT order_ref, CASE
+            WHEN bool_and(delivered >= quantity) THEN 'delivered'
+            WHEN bool_and(shipped >= quantity) THEN 'shipped'
+            WHEN bool_and(reserved + shipped >= quantity) THEN 'reserved'
+            WHEN bool_or(shipped > 0 OR reserved > 0) THEN 'partial'
+            ELSE 'purchasing' END AS progress
+        FROM logistics.demand_fulfillment
+        WHERE order_ref = ANY(%s)
+        GROUP BY order_ref
+    """, (list(references),)).fetchall()
+    return {row["order_ref"]: row["progress"] for row in rows}
+
+
 def list_records(conn, table_slug, include_archived=False):
     if type(include_archived) is not bool:
         raise ValidationError("Archived filter must be true or false")
     table = _table(conn, table_slug)
     fields = _fields(conn, table)
     rows = conn.execute(sql.SQL("SELECT * FROM {} {} ORDER BY id LIMIT 1000").format(_table_name(table), sql.SQL("" if include_archived else "WHERE NOT archived"))).fetchall()
-    return {"records": [_present(conn, table, dict(row), fields) for row in rows]}
+    records = [_present(conn, table, dict(row), fields) for row in rows]
+    if table["role"] == "customer_order":
+        submitted = {f"local:customer_orders:{row['id']}": row for row in records
+                     if row["system"]["status"] == "submitted"}
+        for ref, progress in order_progress(conn, submitted).items():
+            submitted[ref]["system"]["progress"] = progress
+    return {"records": records}
 
 
 def get_record(conn, table_slug, record_id):
