@@ -78,7 +78,7 @@ async function review(action) {
   await chat.locator('.shipping-chat-confirm').click();
   await messages.last().getByText('Confirmed action', {exact:true}).waitFor();
   assert(!(await page.evaluate(() => JSON.stringify(sessionStorage))).includes('actionReview'));
-  await details.locator('summary').click();
+  assert.equal(await button('More tools').isVisible(), true);
 }
 
 try {
@@ -89,7 +89,7 @@ try {
   await button('Ask LogisticsNerd').click();
   await page.locator('#setup-form').waitFor();
   await ask('How do I enter my first order?', /Create my workspace/);
-  await ask('I know nothing about logistics', /one step at a time/);
+  await ask('I have no idea where to start', /one step at a time/);
   assert.equal(await chat.getByLabel('Guide detail').isVisible(), false);
   await button('Check my work').click();
   await messages.last().getByText(/business called/).waitFor();
@@ -171,6 +171,7 @@ try {
   assert.equal(approval.verifiedRecords['Approval permission verified'], 'Yes');
   await openTools();
   await context.selectOption('');
+  await button('Hide tools').click();
   await save('approve', {purchase_order_id:true}, 'Approve purchase');
   await ask('Where should I record the goods when they arrive?', /Stock location/);
   const receiptQuestion = 'Which purchase order is this receipt linked to?';
@@ -271,7 +272,28 @@ try {
   await button('Ask LogisticsNerd').click();
   await stillOpen();
   assert.equal(await question.inputValue(), 'Can I use two suppliers?');
-  await button('Clear conversation').click();
+  await button('Next in Purchasing').waitFor();
+  await openTools();
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({width, height:600});
+    assert(await chat.evaluate(panel => {
+      const tools = panel.querySelector('#guide-tools');
+      const input = panel.querySelector('textarea').getBoundingClientRect();
+      return tools.scrollWidth <= tools.clientWidth && input.top >= tools.getBoundingClientRect().bottom
+        && input.bottom <= panel.getBoundingClientRect().bottom;
+    }), 'The composer should remain visible below the tools at ' + width);
+  }
+  await page.keyboard.press('Escape');
+  await stillOpen();
+  await openTools();
+  await chat.getByText('Clear conversation', {exact:true}).click();
+  await button('Cancel').click();
+  await button('Hide tools').click();
+  await stillOpen();
+  assert.equal(await question.inputValue(), 'Can I use two suppliers?');
+  await openTools();
+  await chat.getByText('Clear conversation', {exact:true}).click();
+  await button('Clear chat').click();
   await page.reload();
   await chat.waitFor();
   assert.equal(await messages.count(), 0);
