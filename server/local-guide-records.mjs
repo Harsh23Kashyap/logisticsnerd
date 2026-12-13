@@ -5,6 +5,8 @@ const scopes = {
     needed: 'Choose a draft purchase line and a customer line in Allocate to a customer.' },
   approval: { page: '/purchasing.html', inputs: ['purchase_order_id'],
     needed: 'Choose the purchase in Draft purchase to approve.' },
+  saved: { page: '/purchasing.html', inputs: ['receipt_id'],
+    needed: 'Enter the receipt number under Purchase progress, then ask again.' },
   receipt: { page: '/purchasing.html', inputs: ['purchase_line_id'],
     needed: 'Choose the Approved PO line on exactly one received portion.' },
   shipping: { page: '/shipments.html', inputs: ['order_ref'], optional: ['shipment_id'],
@@ -53,6 +55,10 @@ export async function readGuideRecords(selection, token, signal, request) {
       headers: { Authorization: `Bearer ${token.trim()}`, Accept: 'application/json' },
       redirect: 'error', cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     });
+    if (response.status === 503 && (await response.json()).detail === 'Verified guidance requires a local PostgreSQL workspace.') {
+      return { error: 'Record checks need a database on this computer. Choose General help to continue without verifying records. Check the details in the workspace before saving.' };
+    }
+    if (response.status === 404 && selection.kind === 'saved') return {error: 'I couldn’t find that receipt. Check the receipt number in the save confirmation.'};
     if (!response.ok) return { error: unavailable };
     const { selection: match, facts, blockers } = await response.json();
     if (!isDeepStrictEqual(match, selection) || !facts || !blockers || Array.isArray(facts) || Array.isArray(blockers)
@@ -78,4 +84,30 @@ export function guideRecordKind(guideId) {
 
 export function sameGuideRecords(first, second) {
   return isDeepStrictEqual(first, second);
+}
+
+// A typed identifier can rule out a match. It never selects or authorizes one.
+export function conflictsWithSelection(question, selection, facts) {
+  const identifiers = [
+    [/\breceipt\s*(?:number\s*)?#?\s*(\d+)\b/gi, selection.receipt_id],
+    [/\b(?:demand|customer) line\s*#?\s*(\d+)\b/gi, selection.demand_line_id],
+    [/\b(?:purchase|po) line\s*#?\s*(\d+)\b/gi, selection.purchase_line_id],
+    [/\b(?:purchase order|po)\s*#?\s*(\d+)\b/gi, facts['Purchase order']],
+    [/\bshipment\s*#\s*(\d+)\b/gi, selection.shipment_id],
+    [/\blocal:customer_orders:\d+\b/gi, facts['Order reference']],
+  ];
+  for (const [pattern, expected] of identifiers) {
+    for (const match of question.matchAll(pattern)) {
+      if ((match[1] ?? match[0]).toLowerCase() !== String(expected).toLowerCase()) return true;
+    }
+  }
+  // Plain numeric customer order numbers are distinct from a purchase order ID.
+  for (const [, number] of question.matchAll(/\b(?<!purchase )order\s*(?:number\s*)?#?\s*(\d+)\b/gi)) {
+    if (number !== String(facts['Customer order'])) return true;
+  }
+  const known = [facts['Customer order'], facts.Shipment].filter(Boolean).map(value => String(value).toLowerCase());
+  for (const [ref] of question.matchAll(/\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-?\d+\b/gi)) {
+    if (!known.includes(ref.toLowerCase())) return true;
+  }
+  return false;
 }

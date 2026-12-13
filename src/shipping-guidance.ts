@@ -1,4 +1,4 @@
-import knowledge from '../docs/standalone/local-ai/knowledge.2.json';
+import knowledge from '../docs/standalone/local-ai/knowledge.3.json';
 
 export interface Reservation {
   id: number;

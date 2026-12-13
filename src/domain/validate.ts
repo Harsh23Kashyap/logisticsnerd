@@ -1,4 +1,4 @@
-import type { DraftErrors, ProcurementRequest, RequestDraft, SupplierQuote } from './model';
+import type { DraftErrors, ProcurementRequest, RequestDraft, SupplierQuote } from './model.ts';
 
 export function parseMoney(value: string): number {
   const normalized = value.trim();

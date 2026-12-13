@@ -1,10 +1,10 @@
 import { receiptIssues, receiptOutcomes, receiptStages, receivingHelp } from '../src/domain/receiving-guide.ts';
 import { asksNext, checkedHelp, guideText, helpForm, mentions as contains } from './local-guide-help.mjs';
 const topics = [
-  ['recovery', 'receiving.retry', ['did it save', 'did this save', 'did this receipt save', 'save status', 'submit again', 'timed out', 'timeout', 'duplicate', 'refresh failed']],
+  ['recovery', 'receiving.retry', ['did it go through', 'try again', 'retry', 'did it save', 'did this save', 'did this receipt save', 'save status', 'submit again', 'timed out', 'timeout', 'duplicate', 'refresh failed']],
   ['reference', 'receiving.record-delivery', ['same reference', 'new reference', 'reuse', 'another reference', 'different reference', 'delivery reference', 'document reference']],
   ['splits', 'receiving.reservation-splits', ['allocation id', 'allocation number', 'reservation splits', 'set aside']],
-  ['next', 'receiving.record-delivery', ['receiving', 'received portion', 'approved po line', 'units arrived', 'delivery arrived', 'goods arrived', 'physical quantity', 'record delivery', 'record this delivery', 'receive delivery', 'record a receipt', 'record a delivery', 'receive a delivery']],
+  ['next', 'receiving.record-delivery', ['package came in', 'arrived today', 'receiving', 'received portion', 'approved po line', 'units arrived', 'delivery arrived', 'goods arrived', 'physical quantity', 'record delivery', 'record this delivery', 'receive delivery', 'record a receipt', 'record a delivery', 'receive a delivery']],
 ];
 
 function receiptForm(value) {
@@ -18,7 +18,7 @@ export function receivingReply(page, question, help, articles, pickedArticle) {
   if (page !== '/purchasing.html') return null;
   const form = receiptForm(helpForm(help, 'receiving'));
   const text = guideText(question);
-  const receiving = contains(text, ['receipt', 'receiving', 'receive', 'delivery', 'received portion', 'approved po line', 'goods arrived', 'units arrived', 'units physically arrived']);
+  const receiving = contains(text, ['package came in', 'receipt', 'receiving', 'receive', 'delivery', 'received portion', 'approved po line', 'goods arrived', 'units arrived', 'units physically arrived']);
   const active = Boolean(form) && help?.active === 'receiving';
   const match = topics.find(([topic, id, phrases]) =>
     (receiving && (contains(text, phrases) || (topic !== 'reference' && contains(text, articles.find(article => article.id === id)?.aliases ?? []))))
@@ -35,6 +35,7 @@ export function receivingReply(page, question, help, articles, pickedArticle) {
     || (topic === 'next' && form?.outcome === 'saved-refresh-failed');
   return checkedHelp(articles, recovery ? 'receiving.retry' : id, {
     ...receivingHelp(topic, help?.depth === 'concise' ? 'concise' : 'guided', form),
-    recordBound: Boolean(form), checkedLabel: 'Receiving guide', helpWorkflow: 'receiving',
+    href: form?.outcome === 'saved' && topic === 'next' ? '/shipments.html' : undefined,
+    recordBound: Boolean(form?.outcome), checkedLabel: 'Receiving guide', helpWorkflow: 'receiving',
   });
 }

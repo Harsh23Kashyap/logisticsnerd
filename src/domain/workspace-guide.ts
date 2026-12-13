@@ -1,7 +1,7 @@
 export const workspaceStages = {
-  business: ['setup', 'item', 'customer', 'supplier', 'location', 'order', 'line', 'submit', 'purchasing'],
-  purchasing: ['demand', 'supplier', 'item', 'quote', 'draft', 'line', 'allocation', 'approval', 'receiving'],
-  shipping: ['order', 'stock', 'draft', 'items', 'dispatch', 'delivery', 'complete', 'split'],
+  business: ['setup', 'settings', 'choose', 'item', 'customer', 'supplier', 'location', 'order', 'line', 'submit', 'purchasing'],
+  purchasing: ['demand', 'covered', 'choose', 'supplier', 'item', 'quote', 'draft', 'line', 'allocation', 'approval', 'receiving'],
+  shipping: ['empty', 'order', 'stock', 'draft', 'items', 'dispatch', 'delivery', 'complete', 'split'],
 } as const;
 export type WorkspaceWorkflow = keyof typeof workspaceStages;
 export type WorkspaceStage<W extends WorkspaceWorkflow> = typeof workspaceStages[W][number];

@@ -17,7 +17,11 @@ export interface ReceiptHelp {
 }
 
 export class ReceiptFormError extends Error {
-  constructor(readonly issue: ReceiptIssueCode, message: string) { super(message); }
+  readonly issue: ReceiptIssueCode;
+  constructor(issue: ReceiptIssueCode, message: string) {
+    super(message);
+    this.issue = issue;
+  }
 }
 
 export function parseReceiptSplits(value: string) {
@@ -37,7 +41,7 @@ const formNext: Record<ReceiptStage, string> = {
   reference: 'Enter the exact number from the supplier’s delivery document in **Delivery / supplier document reference**.',
   date: 'Enter the day the goods arrived in **Received date**.',
   line: 'Choose the matching **Approved PO line**. A PO line is the row for this item on the supplier purchase.',
-  location: 'Choose where the goods are physically stored in **Stock location**.',
+  location: 'Choose where the goods are physically stored in **Stock location**. If the list is empty, add or restore a location in **Business setup & records → Locations**. Keep the delivery details handy before leaving the form.',
   quantity: 'Enter the units that actually arrived for this portion in **Physical quantity received**. Compare the total for this purchase line with **Outstanding** in **Purchase progress**.',
   review: 'Decide whether to set these goods aside for a customer order. If yes, verify the allocation and enter it in **Reservation splits**. Ask me where to find the allocation ID. When you review the form, **Record delivery and reservations** is its save control.',
 };
@@ -48,7 +52,7 @@ const conciseNext: Record<ReceiptStage, string> = {
   reference: 'Enter the supplier’s **Delivery / supplier document reference**.',
   date: 'Enter the actual **Received date**.',
   line: 'Select the matching **Approved PO line**.',
-  location: 'Select the physical **Stock location**.',
+  location: 'Select **Stock location**. If empty, add or restore one under **Business setup & records → Locations**.',
   quantity: 'Enter **Physical quantity received**. Check **Outstanding** in **Purchase progress** for the total cap.',
   review: 'Verify the reference, line, location, quantity and any **Reservation splits** against the delivery document and outstanding amounts.',
 };

@@ -1,71 +1,13 @@
-import { parseMoney } from '../src/domain/validate.ts';
+import { clarification, workspaces } from './guide-common.mjs';
+export { clarification, workspaces, formSnapshot, checkedMoneyEntry } from './guide-common.mjs';
+import { lesson } from './logistics-library.mjs';
 import actions from '../src/domain/local-guide-actions.json' with { type: 'json' };
 import { recordRequirements } from './local-guide-records.mjs';
 
-export const workspaces = {
-  '/': { label: 'Order workflow', scope: 'prepared-demo' },
-  '/business.html': { label: 'Business setup & records', scope: 'persistent-ui' },
-  '/purchasing.html': { label: 'Purchasing', scope: 'persistent-ui' },
-  '/shipments.html': { label: 'Shipping', scope: 'persistent-ui' },
-  '/supplier-comparison.html': { label: 'Supplier comparison', scope: 'comparison-demo' },
-  '/shipping-lab.html': { label: 'Shipping Lab', scope: 'provider-experiment' },
-};
-
-const tokens = text => text.toLowerCase().match(/[a-z]{3,}/g) ?? [];
-export function selectGuides(articles, page, scope, question) {
-  const terms = new Set(tokens(question));
-  return articles.filter(guide => guide.scope === scope || guide.scope === 'orientation').map(guide => ({
-    guide, score: (guide.routes.includes(page) ? 4 : 0)
-      + tokens([guide.id, guide.title, ...guide.aliases].join(' ')).filter(word => terms.has(word)).length
-      + guide.aliases.filter(alias => question.toLowerCase().includes(alias)).length * 4
-      + (guide.id === 'workspace.choose-surface' ? 20 : 0),
-  })).sort((a, b) => b.score - a.score).slice(0, 10).map(({ guide }) => guide);
-}
-
-export function formSnapshot(forms) {
-  if (!Array.isArray(forms)) return [];
-  return forms.slice(0, 8).filter(form => typeof form?.id === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(form.id)
-    && typeof form.submit === 'string' && form.submit.trim() && Array.isArray(form.fields)).map(form => ({
-    id: form.id, submit: form.submit.trim().slice(0, 70),
-    fields: form.fields.filter(field => typeof field?.name === 'string' && field.name.trim()
-      && typeof field.required === 'boolean').slice(0, 16).map(field => ({
-      name: field.name.trim().slice(0, 70), required: field.required,
-      ...(field.format === 'minor-money' ? { format: field.format } : {}),
-      ...(field.required && field.unavailable === true ? { unavailable: true } : {}),
-    })),
-  })).filter(form => form.fields.length);
-}
-
-const wholeDollars = { a: '1', one: '1', two: '2', three: '3', four: '4', five: '5',
-  six: '6', seven: '7', eight: '8', nine: '9', ten: '10' };
-const usdAmount = /(?:\bUSD\s*|\$\s*)(\d+(?:\.\d{1,2})?)(?![\d,]|\.\d)|(\b\d+(?:\.\d{1,2})?|\b(?:a|one|two|three|four|five|six|seven|eight|nine|ten))\s+dollars?\b/gi;
-
-export function checkedMoneyEntry(forms, question) {
-  if (!/\b(price|cost|minor units?|per (?:item|unit)|each)\b/i.test(question)) return null;
-  if (/\b(discount|tax|total|markup|shipping fee)\b/i.test(question)) return null;
-  const fields = [...new Set(forms.flatMap(form => form.fields)
-    .filter(field => field.format === 'minor-money').map(field => field.name))];
-  if (!fields.length) return null;
-  const amounts = new Set();
-  for (const match of question.matchAll(usdAmount)) {
-    if (/[-\d.,]/.test(question[match.index - 1] ?? '')) continue;
-    const amount = (match[1] ?? match[2]).toLowerCase();
-    try { amounts.add(parseMoney(wholeDollars[amount] ?? amount)); }
-    catch { return null; }
-  }
-  if (!amounts.size) return null;
-  const normalized = question.toLowerCase();
-  const named = fields.filter(name => normalized.includes(name.toLowerCase().split(/\s+\(|\s+in minor units/i)[0]));
-  const candidates = named.length ? named : fields;
-  if (amounts.size > 1 || candidates.length > 1) {
-    return { answer: amounts.size > 1 ? 'Which USD amount should I convert?' : `Which field should use this amount: ${candidates.join(' or ')}?`, steps: [] };
-  }
-  const [cents] = amounts;
-  const formatted = `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
-  return {
-    answer: `USD ${formatted} equals ${cents} cents. Check that the record uses USD.`,
-    steps: [`Enter **${cents}** in **${candidates[0]}**.`],
-  };
+// A small, stable index fits in one prompt. Keep cross-workspace topics available
+// even when a beginner uses different words from the form labels.
+export function selectGuides(articles, scope) {
+  return articles.filter(guide => guide.scope === scope || guide.scope === 'orientation');
 }
 
 export function guideFormat(guides, scope, forms) {
@@ -79,11 +21,6 @@ export function guideFormat(guides, scope, forms) {
     },
   };
 }
-
-export const clarification = {
-  answer: 'I couldn’t find verified LogisticsNerd guidance for that. Which screen or task are you working on?',
-  steps: [], sources: [], workspace: null, checked: false,
-};
 
 // Only reviewed, non-submitting procedures can expose their full article steps in chat.
 const readOnlyGuides = new Set([
@@ -122,32 +59,23 @@ export function groundModelReply(result, guides, forms, page, scope, records) {
     || !['mode', 'guideId', 'workspace', 'form'].every(key => typeof result[key] === 'string')) return clarification;
   const guide = guides.find(item => item.id === result.guideId);
   if (!guide) return clarification;
+  if (guide.scope === 'education') {
+    return ['explain', 'guide'].includes(result.mode) && !result.form && !result.workspace
+      ? lesson([guide]) : clarification;
+  }
   const sources = [{ id: guide.id, title: guide.title }];
   const summary = { answer: guide.summary, steps: [], sources, workspace: null, checked: true, checkedLabel: 'App guide' };
   if (result.mode === 'explain') {
     if (result.workspace || result.form) return clarification;
     return guide.scope === 'persistent-ui' ? persistentReply(guide, result.mode, forms, page, records, summary) : summary;
   }
-  if (result.mode !== 'guide' || guide.scope !== scope || !guide.steps.length) return clarification;
+  if (result.mode !== 'guide' || !guide.steps.length) return clarification;
+  if (guide.scope === 'orientation') return { ...summary, steps: guide.steps };
+  if (guide.scope !== scope) return clarification;
   const eligible = guide.routes.filter(path => workspaces[path]?.scope === scope);
   const path = result.workspace || (eligible.includes(page) ? page : eligible.length === 1 ? eligible[0] : '');
   if (!eligible.includes(path)) return clarification;
-  if (scope === 'persistent-ui') return persistentReply(guide, result.mode, forms, page, records, {
+  return persistentReply(guide, result.mode, forms, page, records, {
     ...summary, workspace: path === page ? null : { href: path, label: workspaces[path].label },
   });
-  const form = forms.find(candidate => candidate.id === result.form);
-  if (result.form && (!form || path !== page)) return clarification;
-  const blocked = form?.fields.filter(field => field.unavailable).map(field => field.name) ?? [];
-  if (blocked.length) return { ...clarification,
-    answer: `No options are available for ${blocked.join(' and ')}. Add or select the prerequisite record before continuing.`,
-    sources,
-  };
-  return {
-    answer: guide.prerequisites.length
-      ? `Check these prerequisites before following the steps.\n\n${guide.prerequisites.join('\n')}`
-      : guide.summary,
-    steps: guide.steps,
-    sources, workspace: path === page ? null : { href: path, label: workspaces[path].label },
-    checked: true, checkedLabel: 'App guide',
-  };
 }
