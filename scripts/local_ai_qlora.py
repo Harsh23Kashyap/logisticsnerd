@@ -95,6 +95,21 @@ def write_lines(path, rows):
         temporary.replace(path)
 
 
+def evidence_exists(source):
+    path = (bench.ROOT / source).resolve()
+    if not path.is_relative_to(bench.ROOT):
+        return False
+    if path.is_file():
+        return True
+    # The frozen training deck cites retired UI files. Verify their original
+    # source at the deck's revision without restoring executable demo pages.
+    if source not in {"src/main.ts", "src/workflow-demo.ts", "src/shipping-lab.ts", "server/workflow-demo.mjs"}:
+        return False
+    revision = "7460a47b5f400e62d4adfa263823205b2412c260"
+    return subprocess.run(["git", "cat-file", "-e", f"{revision}:{source}"],
+                          cwd=bench.ROOT, capture_output=True).returncode == 0
+
+
 def assemble(model_key="gemma", *, expanded=False):
     bundle = retrieval.load_bundle(bench.BUNDLE, "holdout")
     articles = {guide["id"]: guide for guide in bundle["articles"]}
@@ -141,8 +156,7 @@ def assemble(model_key="gemma", *, expanded=False):
             raise ValueError(f"Existing benchmark question appears in {case['id']}")
         if expanded and case["split"] != "diagnostic":
             for source in case["evidenceFiles"]:
-                resolved = (bench.ROOT / source).resolve()
-                if not resolved.is_relative_to(bench.ROOT) or not resolved.is_file():
+                if not evidence_exists(source):
                     raise ValueError(f"Invalid evidence file in {case['id']}: {source}")
         prompt = {
             "screen": case["screen"], "question": case["question"], "verifiedFacts": case["verifiedFacts"],
@@ -612,6 +626,12 @@ def evaluate(output, stage, *, completion=None):
             })
             print(f"{stage}: saved {case['id']}", flush=True)
     replies = [bench.read_json(saved / f"{case['id']}.json") for case in cases]
+    for case, answer in zip(cases, replies, strict=True):
+        parsed = retrieval.parse_reply(answer["raw"])
+        if (answer["id"] != case["id"] or parsed != answer["parsed"]
+                or answer["decisionMatches"] != bool(parsed and parsed["decision"] == case["expectedDecision"])
+                or answer["citationsInContext"] != bool(parsed and set(parsed["sourceIds"]) <= set(case["guideIds"]))):
+            raise ValueError(f"Saved reply or metrics disagree with the evaluation case {case['id']}")
     bench.write_json(folder / "summary.json", {
         "replies": len(replies), "validFormat": sum(r["parsed"] is not None for r in replies),
         "correctDecision": sum(r["decisionMatches"] for r in replies),

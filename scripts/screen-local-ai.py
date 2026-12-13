@@ -45,12 +45,15 @@ GENERATION_FIELDS = (
 
 def screen_plan(source, *, full_model=None):
     path = source / "plan.json"
-    original, _ = bench.plan_in(SimpleNamespace(plan=path, bundle=bench.BUNDLE), check_harness=True)
-    metadata = bench.read_json(source / "results/run.json")
+    # The original run predates the checked-in benchmark. Replay only that exact
+    # frozen plan across harness revisions. New plans still require matching code.
     source_digest = bench.file_digest(path)
+    frozen = source_digest == "d1eb36640d66406e632e7e77c711a06815f2767904ceadeb1f669e0a80544b5d"
+    original, _ = bench.plan_in(SimpleNamespace(plan=path, bundle=bench.BUNDLE), check_harness=not frozen)
+    metadata = bench.read_json(source / "results/run.json")
     if (metadata["planSha256"] != source_digest or metadata["runtimeVersion"] != RUNTIME_VERSION
             or original["options"] != bench.OPTIONS or metadata["modelDigests"] != original["models"]
-            or original["split"] != "holdout" or set(original["models"]) != set(retrieval.MODELS)):
+            or original["split"] != "holdout" or original["models"] != {name: spec[0] for name, spec in retrieval.MODELS.items()}):
         raise ValueError("The saved baseline is not the expected four-model holdout run")
     if full_model:
         expected_jobs = {(case, configuration) for case in original["caseIds"] for configuration in bench.CONFIGS}

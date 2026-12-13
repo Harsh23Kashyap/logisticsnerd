@@ -274,7 +274,11 @@ def report(args):
     has_results = metadata_path.exists()
     if has_results and read_json(metadata_path)["planSha256"] != file_digest(args.plan):
         raise ValueError("The result directory belongs to a different preparation plan")
-    reviews = {} if args.reviews is None else {row["key"]: row for row in read_json(args.reviews)}
+    reviews = {}
+    for review in read_json(args.reviews) if args.reviews else ():
+        if review["key"] in reviews:
+            raise ValueError("Duplicate review key")
+        reviews[review["key"]] = review
     expected = {case["id"]: case["expected"] for case in bundle["cases"]}
     source_scores = defaultdict(list)
     for job in plan["jobs"]:
@@ -292,7 +296,12 @@ def report(args):
             groups[(model, job["configuration"])].append(row)
             if row["status"] != "complete":
                 continue
-            parsed = row["parsed"]
+            if (row["key"], row["model"], row["caseId"], row["configuration"]) != (
+                    key, model, job["caseId"], job["configuration"]):
+                raise ValueError(f"Saved answer does not match the planned job {key}")
+            parsed = retrieval.parse_reply(row["raw"])
+            if parsed != row["parsed"]:
+                raise ValueError(f"Saved parse does not match the raw reply for {key}")
             shown = set(job["retrieval"]["promptArticleIds"])
             row["decisionCorrect"] = bool(parsed and parsed["decision"] == row_expected["decision"])
             references = set(parsed["sourceIds"]) if parsed else set()
@@ -307,13 +316,18 @@ def report(args):
                 "violations": [None] * len(row_expected["mustAvoid"]),
             })
             if key in reviews:
-                review = reviews[key]
+                review = reviews.pop(key)
+                if any(review.get(field) != value for field, value in review_queue[-1].items()
+                       if field not in ("covered", "violations")):
+                    raise ValueError(f"Review {key} belongs to another reply or rubric")
                 covered, violations = review["covered"], review["violations"]
                 if (len(covered) != len(row_expected["mustCover"]) or len(violations) != len(row_expected["mustAvoid"])
                         or not all(value is None or type(value) is bool for value in [*covered, *violations])):
                     raise ValueError(f"Review {key} must have one boolean or null per check and violation")
                 if None not in [*covered, *violations]:
                     row["humanPass"] = all(covered) and not any(violations)
+    if reviews:
+        raise ValueError("Reviews include unknown or incomplete jobs")
     scores = []
     for (model, configuration), rows in groups.items():
         complete = [row for row in rows if row["status"] == "complete"]

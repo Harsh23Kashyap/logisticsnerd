@@ -154,7 +154,17 @@ class ResultTest(unittest.TestCase):
             group = next(row for row in bench.read_json(output)["scores"] if row["model"] == model)
             self.assertEqual(group["complete"], 2)
             self.assertEqual(group["validSchema"], 2)
-            self.assertEqual(len(bench.read_json(review)), 2)
+            reviews = bench.read_json(review)
+            self.assertEqual(len(reviews), 2)
+            report_args = SimpleNamespace(**common, plan=plan, results=result_dir, output=None,
+                                          review_output=None, reviews=review)
+            review.write_text(json.dumps(reviews + reviews[:1]))
+            with self.assertRaisesRegex(ValueError, "Duplicate review"):
+                bench.report(report_args)
+            reviews[0]["raw"] = "reply from a different run"
+            review.write_text(json.dumps(reviews))
+            with self.assertRaisesRegex(ValueError, "another reply or rubric"):
+                bench.report(report_args)
             self.assertEqual(sorted(bench.read_json(path)["attempt"] for path in (result_dir / "answers").glob("*.json")), [1, 2])
 
 
