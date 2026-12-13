@@ -36,7 +36,14 @@ try {
     await composer.press('Enter');
     await chat.locator('.assistant').last().getByText(expected).first().waitFor({timeout:5000});
   };
+  await ask('I have never used anything like this before', /Create my workspace/);
+  await ask('Did I make a mistake?', /business called/);
+  await page.getByRole('button',{name:'More tools'}).click();
+  await chat.getByLabel('Guide detail').selectOption('concise');
+  await page.getByRole('button',{name:'Hide tools'}).click();
+  await page.locator('#setup-form [name=business_name]').fill('Test shop');
   await ask('What next?', /Create my workspace/);
+  assert(!/one step at a time/.test(await chat.locator('.assistant').last().innerText()));
   await ask('What is a backorder?', /still owe/);
   await page.getByRole('link',{name:'Purchasing',exact:true}).click();
   await chat.getByText('What is a backorder?', {exact:true}).waitFor();

@@ -36,9 +36,10 @@ async function ask(input, expected) {
   return reply;
 }
 
+let retainedQuestion = 'How do I enter my first order?';
 async function stillOpen() {
   await chat.waitFor();
-  await chat.getByText('How do I enter my first order?', {exact: true}).waitFor();
+  await chat.getByRole('log').getByText(retainedQuestion, {exact: true}).waitFor();
 }
 
 async function navigate(label) {
@@ -65,7 +66,11 @@ async function save(id, fields, submit) {
   await stillOpen();
 }
 
+async function openTools() {
+  if (await button('More tools').isVisible()) await button('More tools').click();
+}
 async function review(action) {
+  await openTools();
   const details = chat.locator('.shipping-chat-action');
   if (!await details.locator('select').isVisible()) await details.locator('summary').click();
   await details.locator('select').selectOption({label:action});
@@ -84,10 +89,16 @@ try {
   await button('Ask LogisticsNerd').click();
   await page.locator('#setup-form').waitFor();
   await ask('How do I enter my first order?', /Create my workspace/);
+  await ask('I know nothing about logistics', /one step at a time/);
+  assert.equal(await chat.getByLabel('Guide detail').isVisible(), false);
+  await button('Check my work').click();
+  await messages.last().getByText(/business called/).waitFor();
   await button('Create my workspace').click();
   await chat.getByRole('status').filter({hasText:/business called/i}).waitFor();
   await ask('which field is missing?', /business called/);
   await save('setup-form', {business_name:'Blue Mug Shop'}, 'Create my workspace');
+  await chat.locator('#shipping-chat-status').filter({hasText:/Add your first item/}).waitFor();
+  await ask('Someone ordered five mugs from me', /MUG-001/);
   await ask('What next?', /Items/);
   const table = name => page.locator('[data-table="' + name + '"]').first().click();
   await table('items');
@@ -135,13 +146,18 @@ try {
   const allocation = page.locator('#allocation');
   await allocation.locator('select').first().selectOption({index:1});
   await allocation.locator('select').last().selectOption({index:1});
+  await allocation.locator('input').first().fill('6');
+  await chat.locator('.shipping-chat-problem').filter({hasText:/Allocated quantity.*is 5/}).waitFor();
   await allocation.locator('input').first().fill('5');
+  assert.equal(await chat.locator('.shipping-chat-problem').isVisible(), false);
   const context = chat.getByLabel('Record context');
+  await openTools();
   await context.selectOption('allocation');
   await ask('Save allocation for customer line #99', /doesn’t match/);
   const checked = await ask('check my allocation', /Allocate to a customer/);
   assert.equal(checked.verifiedRecords['Customer order'], 'BL-101');
   assert(!(await page.evaluate(() => JSON.stringify(sessionStorage))).includes('BL-101'));
+  await openTools();
   await context.selectOption('');
   await review('Save allocation');
   await allocation.locator('input').first().fill('4');
@@ -149,26 +165,39 @@ try {
   await save('allocation', {quantity:'5'}, 'Save allocation');
   await ask('done', /partial check/);
   await page.locator('#approve [name=purchase_order_id]').selectOption({index:1});
+  await openTools();
   await context.selectOption('approval');
   const approval = await ask('ready for approval?', /partial check/);
   assert.equal(approval.verifiedRecords['Approval permission verified'], 'Yes');
+  await openTools();
   await context.selectOption('');
   await save('approve', {purchase_order_id:true}, 'Approve purchase');
   await ask('Where should I record the goods when they arrive?', /Stock location/);
   const receiptQuestion = 'Which purchase order is this receipt linked to?';
   await ask(receiptQuestion, /Receipt number for chat/);
   await page.locator('#delivery [name=po_line_id]').selectOption({index:1});
+  await openTools();
   await context.selectOption('receipt');
   await ask(receiptQuestion, /purchase order #1/i);
+  await openTools();
   await context.selectOption('');
   await button('Help with receiving').click();
   await messages.last().getByText(/delivery document/).waitFor();
   await ask('where do I find the allocation ID?', /Customer allocations/);
+  await page.locator('#delivery [name=quantity]').fill('5');
+  await field('allocations').fill('1, 1, 6');
+  await field('allocations').blur();
+  await chat.locator('.shipping-chat-problem').filter({hasText:/reserve 6/}).waitFor();
+  await ask('Did I mess up?', /at most/);
+  await field('allocations').fill('1, 1, 5');
+  assert.equal(await chat.locator('.shipping-chat-problem').isVisible(), false);
   await save('delivery', {delivery_ref:'KILN-101', po_line_id:true, location_id:true, quantity:'5', allocations:'1, 1, 5'}, 'Record delivery and reservations');
+  await openTools();
   await context.selectOption('saved');
   await ask(receiptQuestion, /Receipt #1 is linked to purchase order #1/);
   await page.locator('#saved-receipt').fill('999');
   await ask(receiptQuestion, /couldn’t find/);
+  await openTools();
   await context.selectOption('');
   await button('Help with receiving').click();
   await messages.last().getByText(/confirmed the last receipt/).waitFor();
@@ -194,6 +223,10 @@ try {
   await ask('next', /Add reserved items/);
   await field('reservation_id').selectOption({index:1});
   await page.locator('#shipment-line-form [name=quantity]').fill('6');
+  await chat.getByRole('status').filter({hasText:/is 5/}).waitFor();
+  await page.locator('#shipment-line-form [name=quantity]').fill('4');
+  assert.equal(await chat.locator('.shipping-chat-problem').isVisible(), false);
+  await page.locator('#shipment-line-form [name=quantity]').fill('6');
   await button('Add shipment line').click();
   await chat.getByRole('status').filter({hasText:/is 5/}).waitFor();
   await ask('What went wrong?', /Available to plan/);
@@ -216,14 +249,22 @@ try {
   await navigate('Business setup & records');
   await button('Business settings').click();
   await ask('next', /Back to records/);
+  retainedQuestion = 'What is a SKU?';
   await button('Back to records').click();
   await stillOpen();
   await page.setViewportSize({width:375, height:667});
+  assert.equal(await chat.evaluate(panel => panel.scrollWidth <= panel.clientWidth), true);
+  await button('What next?').click();
+  await messages.last().getByText(/every item as delivered/).first().waitFor();
   await ask('Explain this screen', /customer/);
+  // The expanded conversation has passed the 40-turn window.
+  retainedQuestion = 'Explain this screen';
+  assert.equal(await chat.locator('.shipping-chat-message.user').count() + await chat.locator('.shipping-chat-notice').count(), 40);
   await question.fill('Can I use two suppliers?');
   // A short service interruption during navigation should not lose the panel or draft.
   await page.route('**/internal/local-guide', route => route.fulfill({status:503}), {times:1});
   await navigate('Purchasing');
+  await chat.locator('#shipping-chat-status').filter({hasText:/All items delivered/}).waitFor();
   assert.equal(await question.inputValue(), 'Can I use two suppliers?');
   await button('Close chat').click();
   await page.reload();
@@ -311,6 +352,7 @@ try {
     }
     console.log(selections, 'questions routed through local Ministral');
   }
+  await openTools();
   await chat.getByLabel('Browse logistics topics').selectOption('Lead time');
   await messages.last().getByText(/Lead time is the time/).waitFor();
   await ask('What is a backorder?', /still owe/);
