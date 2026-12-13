@@ -242,6 +242,7 @@ async function loadWorkspace() {
 function shippingHelp(): WorkspaceHelp | undefined {
   if (!data || busy || loading) return;
   const stage = (): WorkspaceStage<'shipping'> => {
+    if (!data?.orders.length) return 'empty';
     if (!selectedOrder) return 'order';
     if (detail?.status === 'draft') {
       if (detail.lines.length) return 'dispatch';
@@ -262,7 +263,7 @@ app.addEventListener('invalid', event => {
   invalidateShippingGuidance();
 }, true);
 const invalidateShippingGuidance = mountShippingChat(document.querySelector<HTMLElement>('#shipping-chat')!,
-  () => busy || loading ? '' : selectedOrder, undefined, {
+  () => busy || loading ? '' : selectedOrder, {
     choices: [{kind:'shipping', label:'Selected order and shipment'}],
     selection: kind => busy || loading ? { kind } : { kind, order_ref: selectedOrder, shipment_id: selectedShipment },
   }, [

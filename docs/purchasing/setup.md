@@ -1,6 +1,6 @@
 # Persistent purchasing workspace setup
 
-This workspace lives entirely in LogisticsNerd. Purchasing and stock use the same PostgreSQL database. The existing order-workflow and supplier-comparison demos remain available and retain their separate fixture behavior.
+This workspace lives entirely in LogisticsNerd. Purchasing and stock use the same PostgreSQL database. The home page opens Business setup & records.
 
 The **Business setup & records** page at `/business.html` now provides the setup
 questionnaire, standard entity records, customer order entry and user-created
@@ -9,7 +9,7 @@ for the workflow, foreign-key rules and remaining core integration boundary.
 
 The **Shipping** page at `/shipments.html` connects the existing stock commands
 to shipment preparation, dispatch and manual carrier updates. See
-[Shipping workspace](shipping-workspace.md) for the demo sequence and API.
+[Shipping workspace](shipping-workspace.md) for the workflow and API.
 
 ## Supabase connection
 
@@ -66,7 +66,7 @@ Open `http://127.0.0.1:5173/business.html` for business setup and records,
 `http://127.0.0.1:5173/shipments.html` for shipping (or the port Vite prints).
 Vite proxies `/api/business`, `/api/purchasing` and `/api/fulfillment` to the
 loopback API. Pages load their data automatically. There is no token entry or
-login screen for this local demo. Vite supplies `LOGISTICS_API_TOKEN` privately
+login screen for this local workspace. Vite supplies `LOGISTICS_API_TOKEN` privately
 on backend requests; it is never sent to the browser or stored in browser storage.
 
 The business-record service is a standalone local adapter: it creates mapped
@@ -83,7 +83,7 @@ The configured `LOGISTICS_ACTOR_REF` must resolve to a current actor binding who
 
 1. Save a supplier quote version. Prices use integer minor units; quantities use whole units.
 2. Create a purchase draft for one supplier and currency.
-3. Add quote-backed purchase lines. The quote supplier/currency and exact priced quantity must match.
+3. Add quote-backed purchase lines. Match the supplier and currency. A unit price allows a positive whole quantity up to the lower of capacity and the priced quantity. A fixed total requires the exact priced quantity.
 4. Allocate purchase quantities to customer demand lines. Specify cost shares where a budget requires them; the workspace does not invent a cost-sharing policy.
 5. Review and approve. Approval adds **no stock** and freezes the approved terms and allocations.
 6. Record an actual delivery. Add each physical received portion once. A portion may reserve quantities for several allocations. All receipt portions and reservations commit together or all roll back.
@@ -110,7 +110,7 @@ The page reuses a pending request key after a network failure while it stays ope
 `LOGISTICS_API_TOKEN` is now only a server-to-server development credential.
 The Vite development and preview proxy adds it for local workspace requests and
 rejects requests from other browser origins. Direct API clients still need the
-Bearer credential. Bind both servers to loopback. This local demo access is not
+Bearer credential. Bind both servers to loopback. This local access is not
 OperationsNerd authentication; a production host must supply trusted actor
 authorization and private-business routing.
 

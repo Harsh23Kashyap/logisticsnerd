@@ -124,7 +124,7 @@ function setupPanel() {
     ${input('currency', 'Which currency do you use?', setup?.currency ?? 'USD', 'text', 'required pattern="[A-Za-z]{3}" maxlength="3" placeholder="USD"')}
     <label>Do you keep physical stock?<select name="uses_inventory"><option value="true" ${setup?.uses_inventory !== false ? 'selected' : ''}>Yes</option><option value="false" ${setup?.uses_inventory === false ? 'selected' : ''}>No</option></select><small>Stock records remain available if your needs change.</small></label>
     <label class="business-span">What else should we know? <span class="business-subtle">Optional</span><textarea name="setup_notes" maxlength="4000" placeholder="For example: we sell toys in several colors and need to record an age rating.">${escape(setup?.setup_notes)}</textarea><small>Save your requirements here, then add the fields or tables you need in the workspace.</small></label>
-    </div>${button(setup ? 'Save settings' : 'Create my workspace')}${setup ? ` ${button('Back to records', 'type="button" id="close-setup"', 'quiet')}` : ''}</form><hr class="business-divider"><p>Included record types</p><div class="business-setup-list">${['Suppliers','Customers','Items','Locations','Carriers','Employees','Customer orders','Order lines'].map(label => `<span>${label}</span>`).join('')}</div></section>`;
+    </div>${button(setup ? 'Save settings' : 'Create my workspace')}${setup ? ` ${button('Back to records', 'type="button" id="close-setup"', 'quiet')}` : ''}</form><hr class="business-divider"><p>Included record types</p><div class="business-setup-list">${['Suppliers','Customers','Items','Locations','Shippers','Employees','Customer orders','Customer order lines'].map(label => `<span>${label}</span>`).join('')}</div></section>`;
 }
 
 function recordsPanel(table: BusinessTable) {
@@ -154,7 +154,7 @@ function customizationPanel(table: BusinessTable) {
 function render() {
   const table = currentTable();
   app.innerHTML = `<main class="business-page">${navigation('business')}<header class="business-header"><div><div class="eyebrow">BUSINESS WORKSPACE</div><h1>${escape(catalog?.setup?.business_name ?? 'Make room for your business.')}</h1><p>Set up your business, keep your records together and enter customer orders.</p></div>${catalog ? `<div class="business-actions business-header-actions">${button('Business settings','type="button" id="open-setup"','quiet')}${button('Refresh','type="button" id="refresh-workspace"','quiet')}</div>` : ''}</header><div class="business-feedback${failed ? ' error' : ''}" role="status" aria-live="polite">${escape(message)}</div>
-    ${!catalog ? `<section class="business-panel"><p>${loading ? 'Loading your workspace…' : 'Could not load your workspace. Start the backend and try again.'}</p>${!loading ? button('Retry', 'type="button" id="retry-load"') : ''}</section>` : !catalog.setup || showSetup ? setupPanel() : `<p class="business-note">Local business workspace · OperationsNerd integration pending</p><div class="business-layout"><aside class="business-sidebar"><nav class="business-panel business-table-nav" aria-label="Record tables"><h2>Your records</h2>${catalog.tables.map(item => `<button type="button" data-table="${escape(item.slug)}" aria-pressed="${item.slug === selected}">${escape(item.label)}<small>${(records.get(item.slug) ?? []).filter(record => !record.archived).length}</small></button>`).join('')}</nav><a class="business-button secondary" href="/purchasing.html">Open purchasing →</a></aside><div class="business-main">${table ? recordsPanel(table) + editorPanel(table) + customizationPanel(table) : '<section class="business-panel"><p>No record tables are available yet.</p></section>'}</div></div>`}</main>`;
+    ${!catalog ? `<section class="business-panel"><p>${loading ? 'Loading your workspace…' : 'Could not load your workspace. Start the backend and try again.'}</p>${!loading ? button('Retry', 'type="button" id="retry-load"') : ''}</section>` : !catalog.setup || showSetup ? setupPanel() : `<p class="business-note">Choose a table to view or add records. Start with Items and Customers for a new order.</p><div class="business-layout"><aside class="business-sidebar"><nav class="business-panel business-table-nav" aria-label="Record tables"><h2>Your records</h2>${catalog.tables.map(item => `<button type="button" data-table="${escape(item.slug)}" aria-pressed="${item.slug === selected}">${escape(item.label)}<small>${(records.get(item.slug) ?? []).filter(record => !record.archived).length}</small></button>`).join('')}</nav><a class="business-button secondary" href="/purchasing.html">Open purchasing →</a></aside><div class="business-main">${table ? recordsPanel(table) + editorPanel(table) + customizationPanel(table) : '<section class="business-panel"><p>No record tables are available yet.</p></section>'}</div></div>`}</main>`;
   bind();
 }
 
@@ -327,9 +327,11 @@ function orderHelp(): WorkspaceHelp | undefined {
   const orders = active('customer_orders');
   const drafts = orders.filter(order => status(order) !== 'submitted');
   const businessStage = (): WorkspaceStage<'business'> => {
-    if (!catalog?.setup || showSetup) return 'setup';
+    if (!catalog?.setup) return 'setup';
+    if (showSetup) return 'settings';
     if (!active('items').length) return 'item';
     if (!active('customers').length) return 'customer';
+    if (drafts.length > 1) return 'choose';
     if (drafts.length) {
       const draftIds = new Set(drafts.map(order => order.id));
       return active('customer_order_lines').some(line => draftIds.has(Number(line.values.order_id))) ? 'submit' : 'line';
@@ -339,7 +341,7 @@ function orderHelp(): WorkspaceHelp | undefined {
   return { workflow: 'business', stage: businessStage(), ...(failed ? { problem: 'check-form' } : {}) };
 }
 
-const invalidateGuide = mountShippingChat(document.querySelector<HTMLElement>('#business-chat')!, undefined, undefined, undefined, [
+const invalidateGuide = mountShippingChat(document.querySelector<HTMLElement>('#business-chat')!, undefined, undefined, [
   { workflow: 'business', formIds: ['setup-form', 'record-form'], label: 'First order help',
     prompt: 'What should I do next for a customer order?', snapshot: orderHelp },
 ]);

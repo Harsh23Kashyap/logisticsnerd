@@ -14,15 +14,17 @@ export interface GuideReply {
   checkedLabel?: string;
   generationMs: number | null;
   recordBound?: boolean;
+  expired?: boolean;
   verifiedRecords?: Record<string, string | number>;
   actionReview?: { ticket: string; label: string };
   helpWorkflow?: HelpWorkflow;
 }
 
-export interface GuideTurn { question: string; reply: GuideReply | null; }
-export type RecordContext = 'allocation' | 'approval' | 'receipt' | 'shipping';
+export interface GuideTurn { page: string; question: string; reply: GuideReply | null; }
+export type RecordContext = 'allocation' | 'approval' | 'receipt' | 'saved' | 'shipping';
 export interface RecordSelection {
   kind: RecordContext;
+  receipt_id?: number;
   purchase_line_id?: number;
   purchase_order_id?: number;
   demand_line_id?: number;
@@ -43,6 +45,8 @@ export interface FormHelpControl {
 export interface FormHelpRequest {
   focus?: HelpWorkflow;
   active?: HelpWorkflow;
+  activeForm?: string;
+  unavailable?: boolean;
   depth: GuideDepth;
   forms: HelpSnapshot[];
   invalidField?: FormFieldIssue;
@@ -53,17 +57,11 @@ export interface FormFieldIssue {
   field: string;
   problem: 'required' | 'outside-range' | 'format';
 }
-export interface PreparedDemoView {
-  order: 'none' | 'open' | 'ready' | 'fulfilled';
-  ordered: number;
-  reserved: number;
-  remaining: number;
-  actions: string[];
-}
+export const browserOnly = Boolean(document.querySelector('script[src="/hosting-session.js"]'));
 const endpoint = '/internal/local-guide';
-const key = 'logisticsnerd.local-guide.v3';
+const key = 'logisticsnerd.local-guide.v4';
 const detailKey = 'logisticsnerd.local-guide.detail';
-const currentPage = () => location.pathname === '/index.html' ? '/' : location.pathname;
+export const currentPage = () => ['/', '/index.html'].includes(location.pathname) ? '/business.html' : location.pathname;
 export type GuideActionId = keyof typeof actionCatalog;
 export function currentGuideActions() {
   return (Object.keys(actionCatalog) as GuideActionId[]).filter(id => actionCatalog[id].page === currentPage())
@@ -71,21 +69,48 @@ export function currentGuideActions() {
 }
 
 export async function guideEnabled(signal: AbortSignal) {
-  const response = await fetch(endpoint, { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
-  return response.ok && (await response.json()).enabled === true;
+  if (browserOnly) return true;
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+    try {
+      const response = await fetch(endpoint, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        mode: 'same-origin', redirect: 'error', cache: 'no-store',
+      });
+      if (response.status < 500) return response.ok && (await response.json()).enabled === true;
+    } catch { /* Retry a transient network failure once. */ }
+    if (!attempt && !signal.aborted) await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
+export const historyLimit = 40;
+
+// Keep ordinary walkthroughs across navigation. Never persist a verification ticket,
+// selected record data, or a receipt outcome that is valid only in the current view.
+export function pastTurn(turn: GuideTurn): GuideTurn {
+  if (!turn.reply?.recordBound && !turn.reply?.actionReview && !turn.reply?.verifiedRecords) return turn;
+  const label = turn.reply?.actionReview?.label ?? (turn.reply?.checkedLabel === 'Confirmed action' ? turn.question : 'Selection');
+  return { page: turn.page, question: 'Check my selection', reply: {
+    answer: label + ' check expired. Select the records again for a fresh check.',
+    checked: false, expired: true, sources: [], steps: [], workspace: null, generationMs: null,
+  } };
 }
 
 export function guideHistory(): GuideTurn[] {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) || '[]');
-    return Array.isArray(value) ? value.slice(-8) : [];
+    if (!Array.isArray(value)) return [];
+    return value.slice(-historyLimit).filter(turn => typeof turn?.question === 'string'
+      && typeof turn.page === 'string' && typeof turn.reply?.answer === 'string'
+      && Array.isArray(turn.reply.steps) && turn.reply.steps.every((step: unknown) => typeof step === 'string')
+      && Array.isArray(turn.reply.sources) && turn.reply.sources.every((source: GuideReply['sources'][number]) =>
+        typeof source?.title === 'string')).map(pastTurn);
   } catch { return []; }
 }
 
 export function keepGuideHistory(turns: GuideTurn[]) {
   try {
-    const general = turns.filter(turn => !turn.reply?.recordBound);
-    if (general.length) sessionStorage.setItem(key, JSON.stringify(general.slice(-8)));
+    if (turns.length) sessionStorage.setItem(key, JSON.stringify(turns.slice(-historyLimit).map(pastTurn)));
     else sessionStorage.removeItem(key);
   } catch { /* Chat still works without browser storage. */ }
 }
@@ -118,7 +143,7 @@ export function formFieldIssue(event: Event, controls: FormHelpControl[]): FormF
 
 function visibleForms() {
   const forms = document.querySelectorAll<HTMLFormElement>('main.business-page form, main.purchasing-page form, main.shipping-page form');
-  return [...forms].filter(form => form.id && form.getClientRects().length).slice(0, 8).map(form => ({
+  return [...forms].filter(form => form.id && !form.closest('details:not([open])') && form.getClientRects().length).slice(0, 8).map(form => ({
     id: form.id,
     submit: form.querySelector('button[type=submit], button:not([type])')?.textContent?.trim().slice(0, 70) ?? '',
     fields: [...form.querySelectorAll('label')].filter(label => label.getClientRects().length).slice(0, 16)
@@ -136,13 +161,17 @@ function visibleForms() {
 }
 
 export async function askGuide(turns: GuideTurn[], question: string, signal: AbortSignal,
-  demo?: PreparedDemoView, recordSelection?: RecordSelection, help?: FormHelpRequest): Promise<GuideReply> {
-  const messages = turns.filter(turn => turn.reply && !turn.reply.recordBound).slice(-4).flatMap(turn => [
+  recordSelection?: RecordSelection, help?: FormHelpRequest): Promise<GuideReply> {
+  const messages = turns.filter(turn => turn.page === currentPage() && turn.reply && !turn.reply.recordBound && !turn.reply.expired).slice(-2).flatMap(turn => [
     { role: 'user', content: turn.question },
-    { role: 'assistant', content: [turn.reply!.answer, ...turn.reply!.steps].join('\n').slice(0, 2000) },
+    { role: 'assistant', content: [turn.reply!.answer, ...turn.reply!.steps].join('\n').slice(0, 480) },
   ]);
   messages.push({ role: 'user', content: question });
-  return requestGuide({ page: currentPage(), messages, demo, forms: visibleForms(), recordSelection, help }, signal);
+  if (browserOnly) {
+    const { browserAnswer } = await import('./browser-guide.mjs');
+    return browserAnswer(currentPage(), messages, help, visibleForms());
+  }
+  return requestGuide({ page: currentPage(), messages, forms: visibleForms(), recordSelection, help }, signal);
 }
 
 export function reviewGuideAction(action: GuideActionId, recordSelection: RecordSelection, signal: AbortSignal, ticket?: string) {
@@ -176,10 +205,13 @@ export function reviewGuideAction(action: GuideActionId, recordSelection: Record
 
 async function requestGuide(body: object, signal: AbortSignal): Promise<GuideReply> {
   const response = await fetch(endpoint, {
-    method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store', signal,
+    method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]),
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Ministral is unavailable.');
+  const result = await response.json().catch(() => null);
+  if (!response.ok || typeof result?.answer !== 'string') {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The local guide is unavailable. Please try again.');
+  }
   return result;
 }

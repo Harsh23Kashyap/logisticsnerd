@@ -41,7 +41,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(390px, calc(100vw - 48px));
-  height: min(510px, calc(100dvh - 48px));
+  height: min(650px, calc(100dvh - 48px));
   overflow: hidden;
   border: 1px solid #d7e2d6;
   border-radius: 23px;
@@ -368,6 +368,8 @@
 }
 
 .shipping-chat-controls {
+  max-height: min(45dvh, 290px);
+  overflow-y: auto;
   padding: 10px 13px 11px;
   border-top: 1px solid var(--chat-line);
   background: white;
@@ -541,7 +543,7 @@
 
   .shipping-chat-panel {
     width: min(390px, calc(100vw - 24px));
-    height: min(510px, calc(100dvh - 24px));
+    height: min(650px, calc(100dvh - 24px));
   }
 
   .shipping-chat-form textarea,
@@ -549,4 +551,57 @@
   .shipping-chat-review input {
     font-size: 16px;
   }
+}
+
+/* Let the user work alongside the guide without hiding the right-hand form. */
+@media (min-width: 1060px) {
+  body:has(.shipping-chat-panel:not([hidden])) #app {
+    margin-right: 408px;
+  }
+  body:has(.shipping-chat-panel:not([hidden])) .shipping-chat-panel {
+    height: calc(100dvh - 48px);
+  }
+}
+@media (min-width: 1060px) and (max-width: 1450px) {
+  body:has(.shipping-chat-panel:not([hidden])) :is(.purchasing-grid, .shipping-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body:has(.shipping-chat-panel:not([hidden])) .business-layout {
+    grid-template-columns: 175px minmax(0, 1fr);
+    gap: 12px;
+  }
+  body:has(.shipping-chat-panel:not([hidden])) .business-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1059px) {
+  .shipping-chat-panel { height: min(650px, calc(100dvh - 100px)); }
+  .shipping-chat-controls { max-height: min(38dvh, 240px); }
+  .shipping-chat-history { padding: 12px; }
+}
+@media (max-height: 440px) {
+  .shipping-chat-panel { height: calc(100dvh - 24px); }
+  .shipping-chat-note { display: none; }
+}
+.shipping-chat-context select { text-overflow: ellipsis; }
+
+.shipping-chat-library {
+  width: 100%;
+  min-height: 30px;
+  margin: 4px 0;
+  padding: 3px 6px;
+  border: 1px solid var(--chat-line);
+  border-radius: 8px;
+  color: var(--green);
+  background: var(--chat-paper);
+  font: inherit;
+  font-size: 13px;
+}
+.shipping-chat-problem {
+  margin: 4px 0;
+  padding: 8px;
+  background: #fff1df;
+  color: #783718;
+  border-radius: 6px;
+  font-size: 13px;
 }

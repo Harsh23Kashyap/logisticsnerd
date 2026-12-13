@@ -1,3 +1,4 @@
+import { browserOnly } from './local-guide-chat';
 import '@fontsource-variable/dm-sans';
 import './styles.css';
 import './purchasing.css';
@@ -10,7 +11,7 @@ import type { WorkspaceHelp, WorkspaceStage } from './domain/workspace-guide';
 type Row = Record<string, unknown>;
 interface Binding extends Row { id: number; kind: string; external_key: string; snapshot: Row; valid_to: string | null; }
 interface Demand extends Row { id: number; external_key: string; order_ref: string; item_id: number; quantity: number; currency: string; }
-interface Quote extends Row { id: number; supplier_id: number; item_id: number; quantity_priced: number; price_minor: number; currency: string; }
+interface Quote extends Row { id: number; supplier_id: number; item_id: number; quantity_priced: number; capacity_quantity: number; pricing_kind: 'unit' | 'total'; price_minor: number; currency: string; }
 interface Purchase extends Row { id: number; supplier_id: number; status: string; currency: string; version: number; }
 interface Line extends Row { id: number; purchase_order_id: number; item_id: number; quantity: number; }
 interface Allocation extends Row { id: number; po_line_id: number; demand_line_id: number; quantity: number; }
@@ -24,18 +25,26 @@ let busy = false;
 let progress: Row | undefined;
 let message = '';
 let failed = false;
+let lastReceipt: number | undefined;
 let receiptAttempt: { outcome: ReceiptOutcome; issue?: ReceiptIssueCode } | undefined;
 // Pending request identities survive network failures while this page remains open.
 // Refreshing the page clears them. A delivery_ref also identifies physical goods.
 const pending = new Map<string, string>();
 const field = (name: string, label: string, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" required ${extra}></label>`;
-const options = (rows: Row[], label: (row: Row) => string) => rows.map(row => `<option value="${escape(row.id)}">${escape(label(row))}</option>`).join('');
+const options = <T extends Row>(rows: T[], label: (row: T) => string) => rows.map(row => `<option value="${escape(row.id)}">${escape(label(row))}</option>`).join('');
 const select = (name: string, label: string, rows: Row[], format: (row: Row) => string) => `<label>${label}<select name="${name}" required><option value="">Select…</option>${options(rows, format)}</select></label>`;
 const refs = (kind: string) => data?.references.filter(ref => ref.kind === kind && !ref.valid_to && !ref.local_archived) ?? [];
 const referenceName = (id: unknown) => {
   const ref = data?.references.find(binding => binding.id === Number(id));
   return String(ref?.snapshot?.name ?? ref?.snapshot?.label ?? ref?.external_key ?? `#${id}`);
 };
+const demandLabel = (row: Row) => row.order_number && row.order_number !== row.order_ref
+  ? String(row.order_number) + ' · ' + row.order_ref : String(row.order_ref);
+const quoteLimit = (quote: Quote) => Math.min(quote.quantity_priced, quote.capacity_quantity);
+const eligibleQuote = (quote: Quote) => quoteLimit(quote) > 0
+  && (quote.pricing_kind === 'unit' || quote.pricing_kind === 'total' && quote.capacity_quantity >= quote.quantity_priced)
+  && quote.source === 'supplier' && Date.parse(String(quote.expires_at)) > Date.now()
+  && String(quote.expected_date) >= new Date().toISOString().slice(0, 10);
 const sameSupplier = (left: unknown, right: unknown) => {
   const a = data?.references.find(r => r.id === Number(left));
   const b = data?.references.find(r => r.id === Number(right));
@@ -96,16 +105,16 @@ function render() {
     ${!loaded ? `<section class="purchasing-panel"><p>${loading ? 'Loading purchasing…' : 'Could not load purchasing. Start the backend and try again.'}</p>${!loading ? '<button class="purchasing-button" id="retry-load">Retry</button>' : ''}</section>` : `
     <p class="purchasing-connection">Purchasing</p>
     <div class="purchasing-grid">
-      <section class="purchasing-panel purchasing-wide"><h2>Customer demand</h2>${table(['Line', 'Order', 'Item', 'Ordered', 'Reserved', 'Inbound', 'Remaining to buy', 'Currency'], data!.demands.map(d => [d.id, d.order_ref, referenceName(d.item_id), d.quantity, d.reserved_quantity, d.inbound_quantity, d.remaining_to_buy, d.currency]))}</section>
-      <section class="purchasing-panel"><h2>1. Record a supplier quote</h2><p>Each saved version preserves its terms. Amounts below are integer minor units: 100 means 1.00.</p><form id="quote"><div class="purchasing-fields">${select('supplier_id','Supplier',refs('supplier'),r=>referenceName(r.id))}${select('item_id','Item',refs('item'),r=>referenceName(r.id))}${field('quantity_priced','Priced quantity','number','min="1" step="1"')}${field('capacity_quantity','Available quantity','number','min="1" step="1"')}${field('price_minor','Unit price in minor units','number','min="0" step="1" data-guide-format="minor-money"')}${field('currency','Currency','text','pattern="[A-Z]{3}" maxlength="3" value="USD"')}${field('expected_date','Expected delivery date','date')}${field('expires_at','Quote expiry','datetime-local')}</div>${button('Save quote version')}</form></section>
-      <section class="purchasing-panel"><h2>2. Create a purchase draft</h2><p>Choose one supplier for this purchase. Add lines and customer allocations below.</p><form id="draft"><div class="purchasing-fields">${select('supplier_id','Supplier',refs('supplier'),r=>referenceName(r.id))}${field('currency','Currency','text','pattern="[A-Z]{3}" maxlength="3" value="USD"')}</div>${button('Create draft')}</form><h3>Available quote versions</h3>${table(['Quote', 'Supplier', 'Item', 'Quantity', 'Price'], data!.quotes.map(q => [q.id, referenceName(q.supplier_id), referenceName(q.item_id), q.quantity_priced, `${q.price_minor} ${q.currency}`]))}</section>
-      <section class="purchasing-panel"><h2>3. Add a purchase line</h2><p>The quote must belong to the purchase’s supplier and currency. Use the exact priced quantity.</p><form id="line"><div class="purchasing-fields">${select('purchase_order_id','Draft purchase',draft,r=>`PO #${r.id} · ${referenceName(r.supplier_id)}`)}${select('quote_version_id','Quote version',data!.quotes,r=>`#${r.id} · ${referenceName(r.supplier_id)} · ${referenceName(r.item_id)}`)}${field('quantity','Quantity','number','min="1" step="1"')}</div>${button('Add line')}</form></section>
-      <section class="purchasing-panel"><h2>4. Allocate to a customer</h2><p>A purchase line can supply several customer lines. This interface keeps each customer shortage with one supplier; the data model also supports split sourcing.</p><form id="allocation"><div class="purchasing-fields">${select('po_line_id','Draft purchase line',draftLines,r=>`Line #${r.id} · PO #${r.purchase_order_id} · ${referenceName(r.item_id)}`)}${select('demand_line_id','Customer line',data!.demands,r=>`#${r.id} · ${r.order_ref} · ${referenceName(r.item_id)}`)}${field('quantity','Allocated quantity','number','min="1" step="1"')}<label>Cost share in minor units (if required)<input name="cost_share_minor" type="number" min="0" step="1" data-guide-format="minor-money"></label></div>${button('Save allocation')}</form></section>
-      <section class="purchasing-panel purchasing-wide"><h2>5. Review and approve</h2><p>Approval freezes the purchase terms and allocations. It adds no stock. Approved amendments and cancellation need a separate policy.</p>${table(['PO', 'Supplier', 'Currency', 'Status'], data!.purchase_orders.map(po => [po.id, referenceName(po.supplier_id), po.currency, po.status]))}<h3>Purchase lines</h3>${table(['Line','PO','Item','Quantity'],data!.purchase_lines.map(l=>[l.id,l.purchase_order_id,referenceName(l.item_id),l.quantity]))}<h3>Customer allocations</h3>${table(['Allocation','Purchase line','Customer line','Quantity'],data!.allocations.map(a=>[a.id,a.po_line_id,a.demand_line_id,a.quantity]))}<form id="approve"><div class="purchasing-fields">${select('purchase_order_id','Draft purchase to approve',draft,r=>`PO #${r.id} · ${referenceName(r.supplier_id)}`)}</div>${button('Approve purchase')}</form></section>
+      <section class="purchasing-panel purchasing-wide"><h2>Customer demand</h2>${table(['Line', 'Order', 'Item', 'Required by', 'Ordered', 'Reserved', 'Inbound', 'Remaining to buy', 'Currency'], data!.demands.map(d => [d.id, demandLabel(d), referenceName(d.item_id), d.required_by ?? '—', d.quantity, d.reserved_quantity, d.inbound_quantity, d.remaining_to_buy, d.currency]))}</section>
+      <section class="purchasing-panel"><h2>1. Record a supplier quote</h2><p>Each saved version preserves its terms. Enter unit prices in minor units. For USD, enter 100 for $1.00.</p><form id="quote"><div class="purchasing-fields">${select('supplier_id','Supplier',refs('supplier'),r=>referenceName(r.id))}${select('item_id','Item',refs('item'),r=>referenceName(r.id))}${field('quantity_priced','Priced quantity','number','min="1" step="1"')}${field('capacity_quantity','Available quantity','number','min="1" step="1"')}${field('price_minor','Unit price in minor units','number','min="0" step="1" data-guide-format="minor-money"')}${field('currency','Currency','text','pattern="[A-Z]{3}" maxlength="3" value="USD"')}${field('expected_date','Expected delivery date','date')}${field('expires_at','Quote expiry','datetime-local')}</div>${button('Save quote version')}</form></section>
+      <section class="purchasing-panel"><h2>2. Create a purchase draft</h2><p>Choose one supplier for this purchase. Add lines and customer allocations below.</p><form id="draft"><div class="purchasing-fields">${select('supplier_id','Supplier',refs('supplier'),r=>referenceName(r.id))}${field('currency','Currency','text','pattern="[A-Z]{3}" maxlength="3" value="USD"')}</div>${button('Create draft')}</form><h3>Saved quote versions</h3>${table(['Quote', 'Supplier', 'Item', 'Priced quantity', 'Capacity', 'Price (minor units)', 'Expected', 'Expires'], data!.quotes.map(q => [q.id, referenceName(q.supplier_id), referenceName(q.item_id), q.quantity_priced, q.capacity_quantity, `${q.price_minor} ${q.currency} (${q.pricing_kind})`, q.expected_date, new Date(String(q.expires_at)).toLocaleString()]))}</section>
+      <section class="purchasing-panel"><h2>3. Add a purchase line</h2><p>The quote must belong to the purchase’s supplier and currency. For a unit price, choose how many you need within the quote limit. A fixed total requires the full quoted quantity.</p><form id="line"><div class="purchasing-fields">${select('purchase_order_id','Draft purchase',draft,r=>`PO #${r.id} · ${referenceName(r.supplier_id)}`)}${select('quote_version_id','Quote version',[],r=>`#${r.id} · ${referenceName(r.supplier_id)} · ${referenceName(r.item_id)}`)}${field('quantity','Quantity','number','min="1" step="1"')}</div>${button('Add line')}</form></section>
+      <section class="purchasing-panel"><h2>4. Allocate to a customer</h2><p>A purchase line can supply several customer lines. This interface keeps each customer shortage with one supplier; the data model also supports split sourcing.</p><form id="allocation"><div class="purchasing-fields">${select('po_line_id','Draft purchase line',draftLines,r=>`Line #${r.id} · PO #${r.purchase_order_id} · ${referenceName(r.item_id)}`)}${select('demand_line_id','Customer line',data!.demands,r=>`#${r.id} · ${demandLabel(r)} · ${referenceName(r.item_id)}`)}${field('quantity','Allocated quantity','number','min="1" step="1"')}<label>Cost share in minor units (if required)<input name="cost_share_minor" type="number" min="0" step="1" data-guide-format="minor-money"></label></div>${button('Save allocation')}</form></section>
+      <section class="purchasing-panel purchasing-wide"><h2>5. Review and approve</h2><p>Approval freezes the purchase terms and allocations. It adds no stock. Approved amendments and cancellation need a separate policy.</p>${table(['PO', 'Supplier', 'Currency', 'Status'], data!.purchase_orders.map(po => [po.id, referenceName(po.supplier_id), po.currency, po.status]))}<h3>Purchase lines</h3>${table(['Line','PO','Quote','Item','Quantity'],data!.purchase_lines.map(l=>[l.id,l.purchase_order_id,l.quote_version_id,referenceName(l.item_id),l.quantity]))}<h3>Customer allocations</h3>${table(['Allocation','Purchase line','Customer line','Quantity'],data!.allocations.map(a=>[a.id,a.po_line_id,a.demand_line_id,a.quantity]))}<form id="approve"><div class="purchasing-fields">${select('purchase_order_id','Draft purchase to approve',draft,r=>`PO #${r.id} · ${referenceName(r.supplier_id)}`)}</div>${button('Approve purchase')}</form></section>
       <section class="purchasing-panel purchasing-wide"><h2>6. Receive a whole delivery</h2><p>Enter the actual received portions. Each portion can reserve stock for several waiting customer lines. All portions and reservations save together. Reuse the same delivery reference for the same physical delivery.</p><form id="delivery"><div class="purchasing-fields">${field('delivery_ref','Delivery / supplier document reference')}${field('received_on','Received date','date',`value="${dateNow()}"`)}</div><div id="receipt-portions"></div><button type="button" class="purchasing-button secondary" id="add-portion">Add received portion</button><p>Each row is physical stock received once. Allocations divide that quantity; they do not create additional stock.</p>${button('Record delivery and reservations')}</form></section>
-      <section class="purchasing-panel"><h2>Purchase progress</h2><form id="progress"><div class="purchasing-fields">${select('purchase_order_id','Purchase order',data!.purchase_orders,r=>`PO #${r.id} · ${r.status}`)}</div>${button('Read progress')}</form>${progressReport()}</section>
+      <section class="purchasing-panel"><h2>Purchase progress</h2><form id="progress"><div class="purchasing-fields">${select('purchase_order_id','Purchase order',data!.purchase_orders,r=>`PO #${r.id} · ${r.status}`)}</div>${button('Read progress')}</form>${progressReport()}${browserOnly ? '' : `<label>Receipt number for chat<input id="saved-receipt" type="number" min="1" step="1" value="${lastReceipt || ''}"></label><p>To check a saved delivery, enter its receipt number. In chat, choose Saved receipt and ask which purchase order it belongs to.</p>`}</section>
       <section class="purchasing-panel"><h2>Stock by location</h2>${table(['Item','Location','On hand','Reserved','Available'],data!.stock.map(s=>[referenceName(s.item_id),referenceName(s.location_id),s.on_hand,s.reserved,s.available]))}</section>
-    </div><p class="purchasing-note">Current workspace uses explicit core-reference bindings. Production item and entity mapping still requires the authoritative OperationsNerd adapter.</p>`}
+    </div><p class="purchasing-note">Missing an item, supplier or stock location? Add it in <a href="/business.html">Business setup & records</a>, then refresh this page.</p>`}
   </main>`;
   bind();
   if (loaded && approved.length) addPortion();
@@ -178,9 +187,13 @@ async function submit(form: HTMLFormElement, work: (fields: FormData) => Promise
   try {
     const value = await work(new FormData(form));
     acknowledged = true;
-    if (receiving) receiptAttempt = { outcome: 'saved' };
+    if (receiving) {
+      receiptAttempt = { outcome: 'saved' };
+      lastReceipt = Number((value as Row).receipt_id);
+      if (Number.isSafeInteger(lastReceipt)) success += ' Receipt #' + lastReceipt + '.';
+    }
     await refresh();
-    if (value && typeof value === 'object' && 'lines' in value && 'status' in value) progress = value as Row;
+    progress = form.id === 'progress' ? value as Row : undefined;
     message = success; failed = false;
     busy = false;
     render();
@@ -218,25 +231,33 @@ function bind() {
   purchaseSelect?.addEventListener('change', () => {
     const po = data!.purchase_orders.find(p => p.id === Number(purchaseSelect.value));
     const quoteSelect = document.querySelector<HTMLSelectElement>('#line [name="quote_version_id"]')!;
-    const available = data!.quotes.filter(q => sameSupplier(q.supplier_id, po?.supplier_id) && q.currency === po?.currency);
-    quoteSelect.innerHTML = '<option value="">Select…</option>' + options(available, q => `#${q.id} · ${referenceName(q.item_id)} · ${q.quantity_priced} units`);
+    const quantity = document.querySelector<HTMLInputElement>('#line [name="quantity"]')!;
+    quantity.value = '';
+    quantity.min = '1';
+    quantity.removeAttribute('max');
+    const available = data!.quotes.filter(q => eligibleQuote(q) && !data!.purchase_lines.some(line => line.quote_version_id === q.id) && sameSupplier(q.supplier_id, po?.supplier_id) && q.currency === po?.currency);
+    quoteSelect.innerHTML = '<option value="">Select…</option>' + options(available, q => `#${q.id} · ${referenceName(q.item_id)} · ${q.pricing_kind === 'unit' ? 'up to ' : 'exactly '}${quoteLimit(q)} units`);
   });
   document.querySelector<HTMLSelectElement>('#line [name="quote_version_id"]')?.addEventListener('change', event => {
     const quote = data!.quotes.find(q => q.id === Number((event.target as HTMLSelectElement).value));
     const quantity = document.querySelector<HTMLInputElement>('#line [name="quantity"]')!;
-    quantity.value = quote ? String(quote.quantity_priced) : '';
+    quantity.min = quote?.pricing_kind === 'total' ? String(quote.quantity_priced) : '1';
+    if (quote) quantity.max = String(quoteLimit(quote));
+    else quantity.removeAttribute('max');
+    quantity.value = quote ? String(quoteLimit(quote)) : '';
   });
   const allocationLine = document.querySelector<HTMLSelectElement>('#allocation [name="po_line_id"]');
   allocationLine?.addEventListener('change', () => {
     const line = data!.purchase_lines.find(l => l.id === Number(allocationLine.value));
     const po = data!.purchase_orders.find(p => p.id === line?.purchase_order_id);
-    const available = data!.demands.filter(demand => demand.item_id === line?.item_id && !data!.allocations.some(allocation => {
+    const available = data!.demands.filter(demand => demand.item_id === line?.item_id && demand.currency === po?.currency && Number(demand.remaining_to_buy) > 0 && !data!.allocations.some(allocation => {
       if (allocation.demand_line_id !== demand.id) return false;
+      if (allocation.po_line_id === line?.id) return true;
       const allocatedLine = data!.purchase_lines.find(l => l.id === allocation.po_line_id);
       const allocatedOrder = data!.purchase_orders.find(p => p.id === allocatedLine?.purchase_order_id);
       return !sameSupplier(allocatedOrder?.supplier_id, po?.supplier_id);
     }));
-    document.querySelector<HTMLSelectElement>('#allocation [name="demand_line_id"]')!.innerHTML = '<option value="">Select…</option>' + options(available, d => `#${d.id} · ${d.order_ref} · ${referenceName(d.item_id)}`);
+    document.querySelector<HTMLSelectElement>('#allocation [name="demand_line_id"]')!.innerHTML = '<option value="">Select…</option>' + options(available, d => `#${d.id} · ${demandLabel(d)} · ${referenceName(d.item_id)}`);
   });
   document.querySelector('#add-portion')?.addEventListener('click', () => {
     addPortion();
@@ -274,6 +295,7 @@ async function loadWorkspace() {
   render();
   try {
     await refresh();
+    progress = undefined;
     if (receiptAttempt?.outcome === 'saved-refresh-failed') receiptAttempt = { outcome: 'saved' };
   }
   catch (error) {
@@ -289,12 +311,20 @@ const selectedId = (selector: string) => {
 function purchasingHelp(): WorkspaceHelp | undefined {
   if (!data || busy || loading) return;
   const stage = (): WorkspaceStage<'purchasing'> => {
+    if (!data?.demands.length) return 'demand';
+    if (data.demands.every(d => !Number(d.remaining_to_buy) && !Number(d.inbound_quantity))) return 'covered';
     if (!refs('supplier').length) return 'supplier';
     if (!refs('item').length) return 'item';
-    if (!data?.demands.length) return 'demand';
     if (!data.quotes.length) return 'quote';
     const drafts = new Set(data.purchase_orders.filter(order => order.status === 'draft').map(order => order.id));
-    if (!drafts.size) return data.purchase_orders.some(order => order.status === 'approved') ? 'receiving' : 'draft';
+    if (drafts.size > 1 || data.demands.filter(demand => Number(demand.remaining_to_buy) > 0).length > 1) return 'choose';
+    if (!drafts.size) {
+      if (!data.demands.some(demand => Number(demand.remaining_to_buy) > 0)) return 'receiving';
+      const used = new Set(data.purchase_lines.map(line => line.quote_version_id));
+      return data.quotes.some(quote => !used.has(quote.id) && eligibleQuote(quote) && data!.demands.some(demand =>
+        demand.item_id === quote.item_id && demand.currency === quote.currency && Number(demand.remaining_to_buy) > 0))
+        ? 'draft' : 'quote';
+    }
     const lines = data.purchase_lines.filter(line => drafts.has(line.purchase_order_id));
     if (!lines.length) return 'line';
     const allocated = new Map<number, number>();
@@ -304,17 +334,19 @@ function purchasingHelp(): WorkspaceHelp | undefined {
   return { workflow: 'purchasing', stage: stage(), ...(failed && !receiptAttempt ? { problem: 'check-form' } : {}) };
 }
 
-const invalidateGuide = mountShippingChat(document.querySelector<HTMLElement>('#purchasing-chat')!, undefined, undefined, {
+const invalidateGuide = mountShippingChat(document.querySelector<HTMLElement>('#purchasing-chat')!, undefined, {
   choices: [
     {kind:'allocation', label:'Selected allocation lines'},
     {kind:'approval', label:'Selected purchase for approval'},
     {kind:'receipt', label:'Selected receipt line'},
+    {kind:'saved', label:'Saved receipt'},
   ],
   selection(kind) {
     if (!data || loading || busy) return { kind };
     if (kind === 'allocation') return { kind, purchase_line_id: selectedId('#allocation [name=po_line_id]'),
       demand_line_id: selectedId('#allocation [name=demand_line_id]') };
     if (kind === 'approval') return { kind, purchase_order_id: selectedId('#approve [name=purchase_order_id]') };
+    if (kind === 'saved') return { kind, receipt_id: selectedId('#saved-receipt') };
     const portions = app.querySelectorAll('#delivery [name=po_line_id]');
     return { kind, purchase_line_id: portions.length === 1 ? selectedId('#delivery [name=po_line_id]') : undefined };
   },

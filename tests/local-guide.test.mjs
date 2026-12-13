@@ -6,9 +6,9 @@ import { localGuideMiddleware } from '../server/local-guide.mjs';
 
 const origin = 'http://127.0.0.1:5173';
 const tag = 'ministral-3:8b-instruct-2512-q4_K_M';
-const prompt = { page: '/', messages: [{ role: 'user', content: 'How do I start with the prepared sample?' }] };
-const reply = { mode: 'guide', guideId:'workflow.prepared-demo', workspace: '', form: '' };
-const articleBundle = JSON.parse(await readFile(new URL('../docs/standalone/local-ai/knowledge.2.json', import.meta.url), 'utf8'));
+const prompt = { page: '/', messages: [{ role: 'user', content: 'How do I read purchase progress?' }] };
+const reply = { mode: 'guide', guideId:'purchasing.progress', workspace: '', form: '' };
+const articleBundle = JSON.parse(await readFile(new URL('../docs/standalone/local-ai/knowledge.3.json', import.meta.url), 'utf8'));
 const article = id => articleBundle.articles.find(guide => guide.id === id);
 
 async function request(middleware, { body = prompt, method = 'POST', headers = {} } = {}) {
@@ -54,7 +54,7 @@ const withTicket = (body, result) => ({...body, procedure:{...body.procedure, ti
 
 describe('local Ministral guide', () => {
   it('checks the live guide release and its product source anchors', async () => {
-    expect(articleBundle.releaseId).toBe('logisticsnerd-0.1.0-7460a47-knowledge.2');
+    expect(articleBundle.releaseId).toBe('logisticsnerd-0.1.0-knowledge.3');
     const ids = new Set(articleBundle.articles.map(guide => guide.id));
     expect(ids.size).toBe(articleBundle.articles.length);
     const sources = new Map();
@@ -72,13 +72,14 @@ describe('local Ministral guide', () => {
   it('sends only local requests to the fixed Ministral tag and includes workspace evidence', async () => {
     const transport = generate(reply);
     const result = await request(localGuideMiddleware(local, transport));
-    expect(result).toMatchObject({ status: 200, result: { checked: true, steps: article('workflow.prepared-demo').steps } });
+    expect(result).toMatchObject({ status: 200, result: { checked: true, steps: article('purchasing.progress').steps } });
     expect(transport.mock.calls[0][0]).toBe('http://127.0.0.1:11438/api/chat');
     expect(transport.mock.calls[0][1].redirect).toBe('error');
     const payload = JSON.parse(transport.mock.calls[0][1].body);
     expect(payload.model).toBe(tag);
-    expect(payload.messages[0].content).toContain('"screen":"Order workflow"');
-    expect(payload.messages[0].content).toContain('workflow.prepared-demo');
+    expect(payload.messages[0].content).toContain('"screen":"Business setup & records"');
+    expect(payload.messages[0].content).not.toContain('workflow.prepared-demo');
+    expect(payload.messages[0].content).toContain('purchasing.progress');
     expect(payload.format.properties.answer).toBeUndefined();
     expect(payload.messages[1]).toEqual(prompt.messages[0]);
   });
@@ -94,22 +95,19 @@ describe('local Ministral guide', () => {
     expect(transport).not.toHaveBeenCalled();
   });
 
-  it('uses the demo’s verified next control instead of a stale action from the model', async () => {
-    const transport = generate({...reply, answer:'Use Reserve available stock again.'});
-    const body = {
-      page: '/', messages: [{role: 'user', content: 'What should I do next?'}],
-      demo: {order: 'open', ordered: 15, reserved: 11, remaining: 4, actions: ['Receive 4 units', 'Try fulfillment']},
-    };
-    const result = await request(localGuideMiddleware(local, transport), {body});
-    expect(result).toMatchObject({status: 200, result: {checked: true, steps: ['Select **Receive 4 units**.']}});
-    expect(result.result.answer).toContain('still needs 4');
+  it('uses current Business setup on the home route even with old demo metadata', async () => {
+    const transport = vi.fn();
+    const body = { page: '/', messages: [{role:'user', content:'What should I do next?'}],
+      help:{forms:[{workflow:'business',stage:'setup'}]}, demo:{actions:['Receive 4 units']} };
+    const {result} = await request(localGuideMiddleware(local, transport), {body});
+    expect(result.answer).toContain('Create my workspace');
     expect(transport).not.toHaveBeenCalled();
   });
 
   it('grounds form help in exact labels and required flags without sending field values', async () => {
     const transport = generate({mode:'clarify', guideId:'', workspace:'', form:''});
     const body = {
-      page: '/business.html', messages: [{role:'user', content:'Which fields do I need?'}],
+      page: '/business.html', messages: [{role:'user', content:'How do I modify my product catalog?'}],
       forms: [{id:'record-form', submit:'Add record', fields:[
         {name:'SKU', required:true, value:'private SKU value'},
         {name:'Description', required:false},
@@ -130,6 +128,7 @@ describe('local Ministral guide', () => {
       ['Should I use 1000 for exactly USD 1.00 per unit?', 'Enter **100** in **Unit price (minor units)**.'],
       ['What unit price do I enter for $12.50 each?', 'Enter **1250** in **Unit price (minor units)**.'],
       ['Can the unit price be $1.00 or $10.00?', null],
+      ['What is two dollars and fifty cents each?', null],
     ]) {
       const body = {page:'/business.html', messages:[{role:'user', content:question}],
         forms:[{id:'record-form', submit:'Add record', fields:[{name:'Unit price (minor units)', required:true, format:'minor-money'}]}]};
@@ -139,6 +138,44 @@ describe('local Ministral guide', () => {
       expect(result.checkedLabel).toBe('Checked price');
     }
     expect(transport).not.toHaveBeenCalled();
+  });
+
+  it('limits conversation history to dependent follow-ups', async () => {
+    const model = generate(reply);
+    const handler = localGuideMiddleware(local, model);
+    for (const [question, expected] of [['What about that?', 4], ['How can I view a receipt?', 2]]) {
+      await request(handler, {body:{page:'/', messages:[
+        {role:'user', content:'Can I split my order?'}, {role:'assistant',content:'Check Shipping.'},
+        {role:'user', content:question},
+      ]}});
+      expect(JSON.parse(model.mock.lastCall[1].body).messages).toHaveLength(expected);
+    }
+  });
+
+  it('keeps common guidance available during slow and failed model requests', async () => {
+    let release;
+    const model = vi.fn(() => new Promise(resolve => { release = resolve; }));
+    const handler = localGuideMiddleware(local, model);
+    const first = request(handler);
+    await vi.waitFor(() => expect(model).toHaveBeenCalledOnce());
+    expect((await request(handler)).result.answer).toContain('What next?');
+    const body = {page:'/', messages:[{role:'user',content:'What is a SKU?'}]};
+    expect((await request(handler, {body})).result.answer).toContain('code for a product');
+    release(new Response(null, {status:503}));
+    expect((await first).result.answer).toContain('What next?');
+    expect(model).toHaveBeenCalledOnce();
+  });
+
+  it('checks blockers and mismatched orders even when the model is disabled', async () => {
+    const {page,recordSelection} = dispatch;
+    const records = vi.fn(async () => recordsFor(recordSelection, shippingFacts, {dispatch:'Already dispatched.'}));
+    const handler = localGuideMiddleware(() => ({LOGISTICS_GUIDE_BUILTIN:'true', LOGISTICS_API_TOKEN:'test'}), vi.fn(), records);
+    for (const [content, warning] of [['Prepare for dispatch', 'Already dispatched'], ['Dispatch this shipment SHIP-999', 'doesn’t match']]) {
+      const body = {page,recordSelection,messages:[{role:'user',content}],help:{forms:[{workflow:'shipping',stage:'dispatch'}]}};
+      const {result} = await request(handler, {body});
+      expect(result).toMatchObject({recordBound:true,checked:false,answer:expect.stringContaining(warning)});
+    }
+    expect(records).toHaveBeenCalledTimes(2);
   });
 
   it('uses money metadata across forms with different labels', async () => {
@@ -182,6 +219,15 @@ describe('local Ministral guide', () => {
     const transport = generate(guide);
     await request(localGuideMiddleware(local, transport), {body});
     expect(transport.mock.calls[0][1].body).not.toContain('workflow.prepared-demo');
+  });
+
+  it('directs the built-in walkthrough to missing prerequisites before quoting', async () => {
+    const body = {page:'/purchasing.html', messages:[{role:'user', content:'What next?'}],
+      help:{forms:[{workflow:'purchasing',stage:'quote'}]},
+      forms:[{id:'quote',submit:'Save quote version',fields:[{name:'Supplier',required:true,unavailable:true}]}]};
+    const {result} = await request(localGuideMiddleware(() => ({LOGISTICS_GUIDE_BUILTIN:'true'})), {body});
+    expect(result.answer).toContain('Business setup & records → Suppliers');
+    expect(result.workspace.href).toBe('/business.html');
   });
 
   it.each(['quote', '', 'allocation'])('checks the canonical quote form when the selector returns %j', async form => {
@@ -228,7 +274,8 @@ describe('local Ministral guide', () => {
     expect(records.mock.calls[0][0]).toBe('http://127.0.0.1:8001/internal/local-guide-records?kind=allocation&purchase_line_id=4&demand_line_id=7');
     expect(records.mock.calls[0][1]).toMatchObject({headers:{Authorization:'Bearer test-owner-token'}, redirect:'error'});
     const input = JSON.parse(transport.mock.calls[1][1].body).messages[0].content;
-    expect(input).toContain('"Customer order":"ORD-001"');
+    expect(input).toContain('"selection":"allocation"');
+    expect(input).not.toContain('ORD-001');
     expect(input).not.toContain('test-owner-token');
   });
 
@@ -427,7 +474,7 @@ describe('local Ministral guide', () => {
   });
 
   it.each([
-    ['/', undefined, undefined, 'I need to use my own records in an empty workspace. Where should I start?', 'Business setup & records', '/business.html'],
+    ['/', 'business', 'setup', 'I need to use my own records in an empty workspace. Where should I start?', 'Create my workspace', null],
     ['/business.html', 'business', 'line', 'What should I do next?', 'Unit price (minor units)', null],
     ['/business.html', 'business', 'purchasing', 'What should I do next?', 'Customer demand', '/purchasing.html'],
     ['/purchasing.html', 'purchasing', 'supplier', 'How do I save a supplier quote when the Supplier dropdown is empty?', 'add the supplier’s name', '/business.html'],
