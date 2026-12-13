@@ -87,11 +87,11 @@ test('owner session uses secure cookies and CSRF before all forwarded mutations'
   } finally {await app.stop();}
 });
 
-test('all six built pages inject only the CSRF session helper and reject private files', async () => {
+test('workspace pages inject only the CSRF session helper and reject private files', async () => {
   const app = await fixture();
   try {
     const session = await app.login();
-    for (const route of ['/', '/supplier-comparison.html', '/shipping-lab.html', '/purchasing.html', '/business.html', '/shipments.html']) {
+    for (const route of ['/', '/index.html', '/purchasing.html', '/business.html', '/shipments.html']) {
       const response = await app.request(route, session); assert.equal(response.status, 200);
       const html = await response.text(); assert.match(html, /hosting-session\.js/); assert(!html.includes(password)); assert(!html.includes(apiToken));
     }
@@ -101,18 +101,14 @@ test('all six built pages inject only the CSRF session helper and reject private
   } finally {await app.stop();}
 });
 
-test('provider actions are disabled by default and enabling them retains a bounded authenticated rate', async () => {
-  let calls = 0;
-  const middleware = (req, res) => {calls++; res.writeHead(200, {'Content-Type': 'application/json'}); res.end('{}');};
-  for (const enabled of [false, true]) {
-    const app = await fixture({env: {...env, HOST_ENABLE_AI: String(enabled)}, middlewares: [middleware]});
-    try {
-      const session = await app.login();
-      const post = () => app.request('/api/procurement/estimates', {...session, method: 'POST', headers: {Origin: env.APP_ORIGIN, 'Content-Type': 'application/json'}, body: '{}'});
-      if (!enabled) {assert.equal((await post()).status, 403); assert.equal(calls, 0);}
-      else {for (let i = 0; i < 10; i++) assert.equal((await post()).status, 200); assert.equal((await post()).status, 429); assert.equal(calls, 10);}
-    } finally {await app.stop();}
-  }
+test('retired pages and experiment APIs are unavailable to owners', async () => {
+  const app = await fixture();
+  try {
+    const session = await app.login();
+    for (const route of ['/supplier-comparison.html', '/shipping-lab.html', '/api/procurement/estimates', '/api/shipping/compare', '/api/demo/workflow']) {
+      assert.equal((await app.request(route, session)).status, 404);
+    }
+  } finally {await app.stop();}
 });
 
 test('readiness really reaches the private API with its credential and reports failure safely', async () => {
@@ -137,19 +133,9 @@ test('session expiry, tampering, and repeated wrong-password attempts fail close
 });
 
 
-test('public demo opens without a login and keeps CSRF and paid-provider restrictions', async () => {
-  assert.throws(() => hostingSettings({...env, HOST_PUBLIC_DEMO: 'true', HOST_ENABLE_AI: 'true'}));
-  const app = await fixture({env: {...env, HOST_PUBLIC_DEMO: 'true', HOST_OWNER_PASSWORD: undefined}});
-  try {
-    const page = await app.request('/business.html');
-    assert.equal(page.status, 200);
-    const cookie = page.headers.get('set-cookie').split(';')[0];
-    const state = await (await app.request('/auth/session', {cookie})).json();
-    assert.equal(state.public_demo, true); assert.equal(state.authenticated, false);
-    assert.equal((await app.request('/auth/login')).headers.get('location'), '/business.html');
-    const opts = {cookie, method: 'POST', headers: {Origin: env.APP_ORIGIN, 'Content-Type': 'application/json'}, body: '{}'};
-    assert.equal((await app.request('/api/purchasing/orders', opts)).status, 403);
-    assert.equal((await app.request('/api/purchasing/orders', {...opts, csrf: state.csrf_token})).status, 200);
-    assert.equal((await app.request('/api/procurement/estimates', {...opts, csrf: state.csrf_token})).status, 403);
-  } finally {await app.stop();}
+test('legacy public demo settings cannot bypass owner authentication', async () => {
+  assert.throws(() => hostingSettings({...env, HOST_PUBLIC_DEMO: 'true', HOST_OWNER_PASSWORD: undefined}));
+  const app = await fixture({env: {...env, HOST_PUBLIC_DEMO: 'true'}});
+  try { assert.equal((await app.request('/business.html')).status, 303); }
+  finally {await app.stop();}
 });

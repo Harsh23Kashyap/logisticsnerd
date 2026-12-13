@@ -1,5 +1,7 @@
 # Hosted demo status — 2026-11-15
 
+> Historical record. See the [current workspace and guide](../README.md) for this checkout.
+
 URL: https://logisticsnerd-demo.onrender.com
 Render service: srv-dbt2ulei0phs73ehscs0
 Verified live deployment: dep-dbt2vnl6e07s73b9jkcg

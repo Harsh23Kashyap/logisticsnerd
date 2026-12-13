@@ -12,14 +12,10 @@ services:
   envVars:
   - key: PORT
     value: '10000'
-  - key: HOST_ENABLE_AI
-    value: 'false'
-  - key: HOST_ENABLE_CARRIERS
-    value: 'false'
   - key: BACKUP_S3_REGION
     value: us-east-1
-  - key: HOST_PUBLIC_DEMO
-    value: 'true'
+  - key: HOST_OWNER_PASSWORD
+    sync: false
   - key: HOST_BOOTSTRAP
     value: '1'
   - key: LOGISTICS_DATABASE_URL

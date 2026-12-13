@@ -11,19 +11,15 @@ export function hostingSettings(env = process.env) {
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw Error();
     origin = url.origin;
   } catch { throw new Error('APP_ORIGIN must be an HTTPS origin, or HTTP loopback for local verification.'); }
-  const publicDemo = env.HOST_PUBLIC_DEMO === 'true';
-  if (publicDemo && (env.HOST_ENABLE_AI === 'true' || env.HOST_ENABLE_CARRIERS === 'true')) throw new Error('External paid providers must be disabled in the public demo.');
-  if (!publicDemo && (typeof env.HOST_OWNER_PASSWORD !== 'string' || env.HOST_OWNER_PASSWORD.length < 24)) throw new Error('Set HOST_OWNER_PASSWORD to a random secret of at least 24 characters.');
+  if (typeof env.HOST_OWNER_PASSWORD !== 'string' || env.HOST_OWNER_PASSWORD.length < 24) throw new Error('Set HOST_OWNER_PASSWORD to a random secret of at least 24 characters.');
   if (typeof env.HOST_SESSION_SECRET !== 'string' || env.HOST_SESSION_SECRET.length < 32) throw new Error('Set HOST_SESSION_SECRET to a random secret of at least 32 characters.');
   if (!env.LOGISTICS_API_TOKEN || env.LOGISTICS_API_TOKEN.length < 32) throw new Error('Set a private LOGISTICS_API_TOKEN of at least 32 characters.');
   const port = Number(env.PORT || 8080);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT is invalid.');
   const apiPort = Number(env.LOGISTICS_INTERNAL_PORT || 8001);
   if (!Number.isInteger(apiPort) || apiPort < 1024 || apiPort > 65535) throw new Error('LOGISTICS_INTERNAL_PORT is invalid.');
-  return {origin, port, apiPort, publicDemo, secure: origin.startsWith('https:'), password: env.HOST_OWNER_PASSWORD || token(),
-    secret: env.HOST_SESSION_SECRET, apiToken: env.LOGISTICS_API_TOKEN,
-    enableAI: env.HOST_ENABLE_AI === 'true', enableCarriers: env.HOST_ENABLE_CARRIERS === 'true',
-    enableDemo: env.HOST_ENABLE_DEMO !== 'false'};
+  return {origin, port, apiPort, secure: origin.startsWith('https:'), password: env.HOST_OWNER_PASSWORD,
+    secret: env.HOST_SESSION_SECRET, apiToken: env.LOGISTICS_API_TOKEN};
 }
 
 /** One owner, bounded memory, expiring opaque sessions. Restart deliberately logs out. */
@@ -61,7 +57,7 @@ export function createOwnerAuth(settings, {now = Date.now} = {}) {
   }
   function issueSession() {
     prune();
-    if (sessions.size >= (settings.publicDemo ? 200 : 20)) sessions.delete(sessions.keys().next().value);
+    if (sessions.size >= 20) sessions.delete(sessions.keys().next().value);
     const id = token(), session = {id, csrf: token(), expires: now() + maxAge};
     sessions.set(id, session);
     return {status: 200, cookie: cookie(id + '.' + mac(id)), session};
@@ -71,5 +67,5 @@ export function createOwnerAuth(settings, {now = Date.now} = {}) {
     return req.headers.origin === settings.origin && !['cross-site', 'same-site'].includes(req.headers['sec-fetch-site']) && equal(req.headers['x-csrf-token'], session?.csrf);
   }
   function logout(session) { if (session) sessions.delete(session.id); return cookie('', true); }
-  return {lookup, login, csrf, logout, guest: issueSession, cookieName: name};
+  return {lookup, login, csrf, logout, cookieName: name};
 }

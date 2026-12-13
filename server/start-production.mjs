@@ -21,11 +21,11 @@ function start(command, args) {
 }
 if (process.env.HOST_BOOTSTRAP === '1') {
   const result = await new Promise(resolve => {
-    const child = spawn(process.env.WORKFLOW_DEMO_PYTHON || 'python3', ['-m', 'logistics_persistence.hosting', 'initialize-fresh'], {cwd: root, env: process.env, stdio: ['ignore', 'inherit', 'inherit']});
+    const child = spawn(process.env.LOGISTICS_PYTHON || 'python3', ['-m', 'logistics_persistence.hosting', 'initialize-fresh'], {cwd: root, env: process.env, stdio: ['ignore', 'inherit', 'inherit']});
     child.once('error', () => resolve(1)); child.once('exit', code => resolve(code ?? 1));
   });
   if (result !== 0) { console.error('Hosted initialization refused. Review the private database and run an explicit backed-up migration if needed.'); process.exit(1); }
 }
-start(process.env.WORKFLOW_DEMO_PYTHON || 'python3', ['-m', 'uvicorn', 'logistics_persistence.api:app', '--host', '127.0.0.1', '--port', String(settings.apiPort), '--no-access-log']);
+start(process.env.LOGISTICS_PYTHON || 'python3', ['-m', 'uvicorn', 'logistics_persistence.api:app', '--host', '127.0.0.1', '--port', String(settings.apiPort), '--no-access-log']);
 start(process.execPath, [path.join(root, 'dist-server', 'server.mjs')]);
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => stop(0));

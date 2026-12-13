@@ -41,7 +41,7 @@ A fully free app demo remains a candidate only after a durable archive destinati
 
 The Somaditya organization was verified as Free. Two new PostgreSQL17 projects were created without changing the plan or touching the existing project: `holy-violet-30688438` (integrated) and `dry-dawn-24205292` (standalone). Direct certificate-verified TLS connections succeeded. Integration passed account creation, SQL database-per-business creation, mapping approval, logistics installation with matching-major backup, workspace access and verified restore into a new isolated database without changing the live business. Standalone passed schema setup, owner readiness and six-page routing. These are local containers talking to real managed Neon databases, not deployed Render websites. Fictional verification records and an isolated restore database remain in the new projects.
 
-Current standalone choice: public shared fictional demo without login (`HOST_PUBLIC_DEMO=true`), with server-side tokens, CSRF browser sessions and external paid-provider features disabled. Combined app authentication is unchanged: an account may own multiple businesses, each with its own database. A business database does not create a distinct login.
+The standalone gateway requires a private owner password. Older public demo deployments need `HOST_OWNER_PASSWORD` before upgrading.
 
 Neon TLS probes found and fixed a container HOME issue after privilege dropping. Backup subprocesses now preserve the explicitly configured CA bundle as well as sslmode. The CA path is platform-specific: /etc/ssl/cert.pem for this Mac, /etc/ssl/certs/ca-certificates.crt for the Linux images.
 

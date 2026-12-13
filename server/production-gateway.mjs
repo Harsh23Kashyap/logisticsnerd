@@ -3,7 +3,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createOwnerAuth, hostingSettings } from './hosting-auth.mjs';
 
-const pages = new Set(['index.html', 'supplier-comparison.html', 'shipping-lab.html', 'purchasing.html', 'business.html', 'shipments.html']);
+const pages = new Set(['index.html', 'purchasing.html', 'business.html', 'shipments.html']);
 const mime = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp'};
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const safeNext = value => typeof value === 'string' && (value === '/' || (value.startsWith('/') && pages.has(value.slice(1)))) ? value : '/business.html';
@@ -29,18 +29,14 @@ function loginPage(res, next, message = '', status = 200) {
 }
 
 /** No Vite development server and no public forwarding of the owner service token. */
-export function createProductionServer({env = process.env, staticDir = path.resolve('dist'), clientScript = path.resolve('server/hosting-client.js'), middlewares = [], apiTarget = 'http://127.0.0.1:8001', readyProbe, now} = {}) {
+export function createProductionServer({env = process.env, staticDir = path.resolve('dist'), clientScript = path.resolve('server/hosting-client.js'), apiTarget = 'http://127.0.0.1:8001', readyProbe, now} = {}) {
   const settings = hostingSettings(env), auth = createOwnerAuth(settings, {now});
-  const target = new URL(apiTarget), external = new Map();
+  const target = new URL(apiTarget);
   if (target.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) || target.username || target.password || target.pathname !== '/') throw new Error('The purchasing API must remain on private loopback.');
   const probe = readyProbe || (async () => {
     const response = await fetch(new URL('/internal/ready', target), {headers: {Authorization: `Bearer ${settings.apiToken}`}, signal: AbortSignal.timeout(4000)});
     return response.ok && (await response.json()).ready === true;
   });
-  async function dispatch(index, req, res) {
-    if (index >= middlewares.length) return send(res, 404, {error: {message: 'This API route does not exist.'}});
-    return middlewares[index](req, res, () => dispatch(index + 1, req, res));
-  }
   async function proxy(req, res, url) {
     let body;
     if (!['GET', 'HEAD'].includes(req.method)) {
@@ -82,14 +78,7 @@ export function createProductionServer({env = process.env, staticDir = path.reso
       try { host = new URL(settings.origin.split('//')[0] + '//' + req.headers.host).host; } catch { /* Rejected below. */ }
       if (host !== new URL(settings.origin).host || url.origin !== settings.origin) throw failure(403, 'Use the configured application address.');
       if ((req.headers.origin && req.headers.origin !== settings.origin) || ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) throw failure(403, 'Use the application page.');
-      let session = auth.lookup(req);
-      if (settings.publicDemo && url.pathname === '/auth/login') {
-        res.writeHead(303, {Location: '/business.html', 'Cache-Control': 'no-store'}); return res.end();
-      }
-      if (!session && settings.publicDemo && ['GET', 'HEAD'].includes(req.method)) {
-        const guest = auth.guest(); session = guest.session;
-        res.setHeader('Set-Cookie', guest.cookie);
-      }
+      const session = auth.lookup(req);
       if (url.pathname === '/auth/login') {
         if (req.method === 'GET') {
           if (session) { res.writeHead(303, {Location: safeNext(url.searchParams.get('next')), 'Cache-Control': 'no-store'}); return res.end(); }
@@ -108,21 +97,10 @@ export function createProductionServer({env = process.env, staticDir = path.reso
         res.writeHead(303, {Location: '/auth/login?next=' + encodeURIComponent(safeNext(url.pathname)), 'Cache-Control': 'no-store'}); return res.end();
       }
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !auth.csrf(req, session)) throw failure(403, 'The owner session or CSRF token is invalid. Reload the application.');
-      if (url.pathname === '/auth/session' && req.method === 'GET') return send(res, 200, {authenticated: !settings.publicDemo, public_demo: settings.publicDemo, csrf_token: session.csrf, expires_at: new Date(session.expires).toISOString(), features: {ai: settings.enableAI, carriers: settings.enableCarriers, demo: settings.enableDemo}});
+      if (url.pathname === '/auth/session' && req.method === 'GET') return send(res, 200, {authenticated: true, csrf_token: session.csrf, expires_at: new Date(session.expires).toISOString()});
       if (url.pathname === '/auth/logout' && req.method === 'POST') { res.setHeader('Set-Cookie', auth.logout(session)); return send(res, 200, {authenticated: false}); }
       if (/^\/api\/(?:purchasing|business|fulfillment)(?:\/|$)/.test(url.pathname)) return await proxy(req, res, url);
-      if (url.pathname.startsWith('/api/')) {
-        const paid = (url.pathname === '/api/procurement/estimates' && req.method === 'POST') || (url.pathname === '/api/shipping/compare' && req.method === 'POST');
-        if ((url.pathname === '/api/procurement/estimates' && !settings.enableAI) || (url.pathname === '/api/shipping/compare' && !settings.enableCarriers) || (url.pathname === '/api/demo/workflow' && !settings.enableDemo)) throw failure(403, 'This optional feature is disabled for this deployment.');
-        if (paid || (url.pathname === '/api/demo/workflow' && req.method === 'POST')) {
-          const at = Date.now();
-          for (const [id, value] of external) if (value.until <= at) external.delete(id);
-          const rate = external.get(session.id) || {count: 0, until: at + 60000};
-          if (rate.count >= 10) throw failure(429, 'Too many optional-provider or demo requests. Wait a minute.');
-          rate.count++; external.set(session.id, rate);
-        }
-        return await dispatch(0, req, res);
-      }
+      if (url.pathname.startsWith('/api/')) throw failure(404, 'This API route does not exist.');
       if (url.pathname === '/hosting-session.js' && req.method === 'GET') {
         const content = await readFile(clientScript); res.writeHead(200, {'Content-Type': mime['.js'], 'Cache-Control': 'no-store'}); return res.end(content);
       }
@@ -131,6 +109,5 @@ export function createProductionServer({env = process.env, staticDir = path.reso
     } catch (error) { send(res, error.status || 500, {error: {message: error.status ? error.message : 'The hosted application could not complete this request.'}}); }
   });
   server.requestTimeout = 70000; server.headersTimeout = 15000;
-  server.on('close', () => { for (const middleware of middlewares) middleware.close?.(); });
   return {server, settings};
 }

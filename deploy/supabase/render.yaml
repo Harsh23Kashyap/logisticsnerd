@@ -874,12 +874,6 @@ services:
       envVarKey: RENDER_EXTERNAL_URL
   - key: PORT
     value: '8080'
-  - key: HOST_ENABLE_AI
-    value: 'false'
-  - key: HOST_ENABLE_CARRIERS
-    value: 'false'
-  - key: HOST_ENABLE_DEMO
-    value: 'false'
   - key: HOST_BOOTSTRAP
     value: '1'
   - key: LOGISTICS_BUSINESS_KEY
@@ -897,8 +891,6 @@ services:
     sync: false
   - key: LOGISTICS_API_TOKEN
     sync: false
-  - key: HOST_PUBLIC_DEMO
-    value: 'true'
 - type: pserv
   name: logisticsnerd-standalone-redis
   runtime: image

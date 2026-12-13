@@ -266,9 +266,6 @@ services:
       APP_DB_NAME: logistics
       SUPABASE_DB_HOST: db
       PORT: '8080'
-      HOST_ENABLE_AI: 'false'
-      HOST_ENABLE_CARRIERS: 'false'
-      HOST_ENABLE_DEMO: 'false'
       HOST_BOOTSTRAP: '1'
       LOGISTICS_BUSINESS_KEY: logisticsnerd-standalone
       LOGISTICS_ACTOR_REF: hosted-owner
@@ -276,7 +273,6 @@ services:
       HOST_SESSION_SECRET: ${HOST_SESSION_SECRET:?Run prepare.py first}
       LOGISTICS_API_TOKEN: ${LOGISTICS_API_TOKEN:?Run prepare.py first}
       REDIS_HOST: redis
-      HOST_PUBLIC_DEMO: 'true'
     depends_on:
       db:
         condition: service_healthy

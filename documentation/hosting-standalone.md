@@ -1,18 +1,12 @@
 # Hosting the standalone LogisticsNerd application
 
-This deployment keeps the existing six-page Vite interface, deterministic rules,
-Node provider adapters and private FastAPI business/purchasing/fulfillment API.
-It is separate from the OperationsNerd application and its databases.
-
-The current deployment enables a **public shared fictional demo without login**.
-The gateway also retains an optional protected owner mode when HOST_PUBLIC_DEMO is false.
-That protected mode uses one configured owner password, separate from Supabase Auth. Creating an employee
+The standalone app serves Business, Purchasing and Shipping through a private FastAPI service and an authenticated Node gateway. It uses a configured owner password separate from Supabase Auth. Creating an employee
 record does not create an account. There is no public signup or multiuser role
 administration. Use a separate deployment for another business.
 
 ## Process and network layout
 
-`npm run build:production` builds the six Vite HTML entrypoints into `dist/` and
+`npm run build:production` builds the four Vite HTML entrypoints including the Business home page into `dist/` and
 bundles the production Node entrypoint/shared TypeScript rules into
 `dist-server/server.mjs`. Vite is a build dependency, not the production server.
 Local `npm run dev` and `npm run preview` retain their loopback behavior.
@@ -20,14 +14,13 @@ Local `npm run dev` and `npm run preview` retain their loopback behavior.
 `npm start` supervises two processes:
 
 - The Node gateway listens on `0.0.0.0:$PORT` (default 8080), serves built pages,
-  authenticates the owner and runs the existing provider middleware.
+  authenticates the owner and forwards workspace requests.
 - Uvicorn listens only on `127.0.0.1:8001`. The gateway forwards authenticated
   business/purchasing/fulfillment requests with a private service token. Client
   Authorization/cookies are not forwarded to that API.
 
 Stopping either process stops its companion. The container uses `tini` for child
-reaping and runs application processes as the unprivileged `node` user. A small root-owned entrypoint opens only `/app/backups` with no symlink following, sets that mount to UID 1000/mode 0700, then permanently drops groups/GID/UID before executing the application. It never recursively changes data or runs application code as root. PostgreSQL and Redis are separate
-private services with durable storage. Only the gateway is a public application
+reaping and runs application processes as the unprivileged `node` user. A small root-owned entrypoint opens only `/app/backups` with no symlink following, sets that mount to UID 1000/mode 0700, then permanently drops groups/GID/UID before executing the application. It never recursively changes data or runs application code as root. PostgreSQL is a separate private service with durable storage. Only the gateway is a public application
 endpoint. Use this application's own self-hosted Supabase stack; do not point it
 at OperationsNerd's private databases.
 
@@ -48,23 +41,11 @@ Configure these through hosting secrets or a private, ignored environment file:
 | `LOGISTICS_DATABASE_URL` | Direct connection URI for this business's private app database inside its Supabase PostgreSQL service. |
 | `LOGISTICS_BUSINESS_KEY` | Stable business identity checked against the database on each API connection. |
 | `LOGISTICS_ACTOR_REF` | Stable server-controlled owner actor reference provisioned below. |
-| `REDIS_URL` | Private Redis TCP URL; use `rediss://` when crossing a network that requires TLS. |
 
 Optional variables:
 
 - `PORT` defaults to 8080. `APP_ROOT` defaults to the working directory and is
-  `/app` in Docker. `WORKFLOW_DEMO_PYTHON` points to the production Python runtime.
-- `HOST_ENABLE_AI=false` and `HOST_ENABLE_CARRIERS=false` are the defaults, even
-  if provider credentials happen to be present. Enable deliberately only after
-  authorizing the provider's usage and cost. Disabled keys are not supplied to
-  the provider adapters. Direct estimate/carrier POSTs are rejected.
-- `HOST_ENABLE_DEMO=true` is the default. The fictional workflow demo uses one
-  in-memory Python fixture shared by this owner's sessions. It is separate from
-  the persistent business records and resets after process restart. Set false
-  to disable it. Its AI actions remain disabled unless AI is enabled explicitly.
-- Enabled AI uses existing server-only Baseten model keys/order and Redis.
-  Enabled carrier comparison uses the existing provider keys and enable flags.
-  No provider credential belongs in a `VITE_` variable or in browser storage.
+  `/app` in Docker. Use `LOGISTICS_PYTHON` to override the Python runtime.
 
 Keep `APP_ORIGIN` aligned with the final hosting URL. The gateway rejects other
 Host/Origin values and does not trust client-provided forwarding headers. TLS may
@@ -112,13 +93,9 @@ The gateway injects its own synchronous session helper before the Vite modules.
 It attaches a per-session CSRF token only to same-origin operational writes.
 Writes also require the exact configured Origin. Logout revokes the server-held
 session. Password guessing is bounded per direct socket address and globally;
-untrusted `X-Forwarded-For` cannot bypass it. Optional provider/demo POSTs are
-limited to 10 per minute per owner session. Existing provider concurrency/cache
-limits remain in force. These are safeguards, not a substitute for provider
-spending limits or credit verification.
+untrusted `X-Forwarded-For` cannot bypass it.
 
-The browser never receives the database URL, service token, session signing key
-or provider keys. Provider configuration/error responses remain sanitized.
+The browser never receives the database URL, service token or session signing key.
 The owner login is separate from the server-to-server API token: possession of
 the latter does not authenticate a public gateway request.
 
@@ -139,14 +116,10 @@ docker build -t logisticsnerd-hosted:local .
 
 Run database tests only against their disposable local harness. Deployment smoke
 checks should include anonymous rejection, real login, a CRM write through the
-injected CSRF helper, logout, denied cross-origin/CSRF writes, all six pages,
-disabled AI/carrier actions, readiness failure and persistence after app restart.
+injected CSRF helper, logout, denied cross-origin/CSRF writes, all three workspaces,
+rejection of retired routes, readiness failure and persistence after app restart.
 
 The existing app backup covers `public` and `logistics`, not the entire Supabase
 Auth/Storage stack. Keep full-stack recovery backups and secret rotation plans
 with the self-hosted deployment. Roll back an app image separately from data;
 do not overwrite immutable applied migration files or restore over a live database.
-
-## Public standalone demo (current deployment choice)
-
-The standalone deployment sets `HOST_PUBLIC_DEMO=true`. Visitors open the app without a login and share fictional business records. A temporary browser session supplies CSRF protection; it is not a user account. Service/database tokens remain server-only. Paid AI and carrier providers must remain disabled in this mode. The combined OperationsNerd app retains its existing account login and separate business databases. An account may own several businesses; a database is not a login.
