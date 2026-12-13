@@ -4,13 +4,18 @@ This bundle supports the [offline retrieval exploration](../local-ai-pilot.md#of
 
 | File | Use |
 | --- | --- |
-| [manifest.json](manifest.json) | Identifies the app version, source revision, exact source-file hashes and data-file hashes. |
+| [active-manifest.json](active-manifest.json) | Pins active and historical data. Includes a documented historical shipment-source checksum correction. |
+| [logistics.1.json](logistics.1.json) | 64 plain-language lessons for general logistics questions and the chat topic selector. |
+| [manifest.json](manifest.json) | Original frozen benchmark inputs and source revision. |
 | [knowledge.json](knowledge.json) | The frozen first release used by the offline benchmark and its pinned development cases. |
-| [knowledge.2.json](knowledge.2.json) | The current product guide release for Ask LogisticsNerd and its Shipping split panel. |
+| [knowledge.2.json](knowledge.2.json) | The December 9 guide, retained for comparison. |
+| [knowledge.3.json](knowledge.3.json) | The current guide for Business, Purchasing and Shipping. [December 12 walkthrough and evidence](../results/local-guide-2026-12-12.md). |
 | [questions-development.json](questions-development.json) | Questions for testing the harness and tuning retrieval. Includes the ten questions from the previous benchmark. |
 | [questions-holdout.json](questions-holdout.json) | Questions for scoring frozen configurations. Includes a synthetic retired guide for the release-isolation case. |
 
-## Build the index
+Run `npm run test:knowledge` from the repository root to verify the data, historical source anchors and current topic lookup. See the [audit and reproduction notes](../results/logistics-library-2026-12-12.md). The current topic library and workspace guide ship separately from the historical benchmark index.
+
+## Build the historical index
 
 Verify the release ID and hashes in the manifest. Index each article as one record so its prerequisites, instructions and constraints stay together. Use the title, summary, aliases, prerequisites, steps and constraints as searchable text. Keep the article ID, area, routes, scope, related IDs and source references as metadata. The article ID is stable across compatible revisions of the same topic.
 
@@ -18,14 +23,14 @@ The guides document the shared product. Current orders, stock, reservations and 
 
 ## December 9 product guide revision
 
-| Audit finding | Changes in the current release |
+| Audit finding | Changes in the December 9 release |
 | --- | --- |
 | Order and demand-line identity | Added a guide that connects the Business order's **Record** number to the internal Purchasing order reference and explains when to stop before selecting a demand line. The demand and allocation guides now carry the identity checks and show where to find **Required by**. |
 | Approval | Added the usable-free-stock, remaining-shortage, approval permission and quote checks. The guide identifies facts missing from the browser tables and distinguishes authorization from an employee record. |
 | Receipt entry and recovery | Added the source of the three receipt IDs, the outstanding limits, **Add received portion**, and the difference between acknowledged saves and failed refreshes. Aggregate progress alone cannot verify a particular receipt. |
 | Related browser controls | Updated Business setup, master records and order forms. Added Shipping's failed-selection recovery and clarified usable stock versus ledger stock. |
 
-The remaining coverage matrix includes hosted access, additional demo controls and provider-specific recovery. The current release addresses the audit's high-impact Purchasing and receiving gaps. It requires a verified record match before the guide can safely proceed with record-specific instructions. The first release and corresponding benchmark results remain reproducible. [Independent audit and coverage matrix](../results/local-guide-corpus-audit-2026-12-08.md#user-visible-coverage)
+The December 9 release addresses the audit's high-impact Purchasing and receiving gaps. It requires a verified record match before the guide can safely proceed with record-specific instructions. The first release and corresponding benchmark results remain reproducible. [Independent audit and coverage matrix](../results/local-guide-corpus-audit-2026-12-08.md#user-visible-coverage)
 
 ## Verify current records in the local guide
 
@@ -33,10 +38,11 @@ Choose the records in the app first. In **Record context** in the chat, select t
 
 - **Selected allocation lines** reads the purchase line, demand line, customer order, remaining shortage and usable stock.
 - **Selected purchase for approval** reads the draft and verifies current status, allocations, shortage, usable stock and the configured approver. Quote and other approval prerequisites still apply.
+- **Saved receipt** uses the receipt number under Purchase progress to check linked purchase orders in the local database.
 - **Selected receipt line** reads the approved line and its outstanding quantities by purchase and customer allocation. A physical delivery still needs its own document reference and verification.
 - **Selected order and shipment** reads the order, live reservation caps and matching shipment status. The existing **Plan a split shipment** review is also available.
 
-Only explicit selections go through the record verifier. The app reads a local PostgreSQL snapshot under the existing workspace credentials and sends the necessary facts to the local model. The guide rereads the selected records before displaying guidance. Verified record details are omitted from saved chat history.
+Only explicit selections go through the record verifier. The app reads a local PostgreSQL snapshot under the existing workspace credentials. The selector receives the kind of selection, question, relevant prior text and form labels. It does not receive the record snapshot or the API token. The guide rereads the records after model inference and at action confirmation. Verified record details are omitted from saved chat history.
 
 For submission steps, fill in the matching workspace form and open **Review a form action** in chat. Choose **Save allocation**, **Create shipment draft**, or **Dispatch shipment**. Check the action and verified identifiers, then confirm to see the instructions. The app checks the records again and requires a new review if the selection or checked state changes. The review itself is read-only.
 

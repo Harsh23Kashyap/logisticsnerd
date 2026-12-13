@@ -1,5 +1,7 @@
 # Local AI pilot for standalone LogisticsNerd
 
+> Historical record. See the [current workspace and guide](../../README.md) for this checkout.
+
 Research checkpoint · December 4, 2026
 
 ## Recommendation
