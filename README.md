@@ -9,11 +9,13 @@ Start at **Business setup & records**. The three workspaces share a PostgreSQL d
 
 ## Ask LogisticsNerd
 
-Open the chat and try **What next?**, **Explain this screen** or **Which fields are required?**. Click a form field to focus the question. You can switch between Guided and Concise.
+Open the chat and try **What next?**, **Explain this screen** or **Which fields are required?**. Click a form field to focus the question. The default beginner guide follows the current task. Ask “Where was I?” to resume. On refresh, the guide checks saved order lines. One delivered shipment does not finish an order that still has outstanding items. Use **Check my work** to find a missing or invalid field. Chat can flag an excessive shipment quantity or reservation split. Compare names, prices and dates with the original documents yourself.
+
+Open **More tools** to switch between **Beginner · step by step** and **Short answers**, browse topics or get help with a particular form. Local mode also offers record checks there.
 
 Use **Browse logistics topics** for short explanations and examples. Try **What is a backorder?**, **Give me an example** or **Compare FIFO and FEFO**. The library covers receiving, stock, purchasing, warehouse work, delivery and returns. Further reading opens an external site only when you select a link.
 
-To check a saved delivery locally, note its receipt number after saving. In **Purchasing → Purchase progress**, enter it in **Receipt number for chat**, select **Saved receipt** in chat and ask **Which purchase order is this receipt linked to?** For a delivery still on the form, choose **Selected receipt line**. The guide checks one purchase line at a time.
+To check a saved delivery locally, note its receipt number after saving. In **Purchasing → Purchase progress**, enter it in **Receipt number for chat**, select **More tools → Record context → Saved receipt** in chat and ask **Which purchase order is this receipt linked to?** For a delivery still on the form, choose **Selected receipt line**. The guide checks one purchase line at a time.
 
 Ordinary conversation, the open panel and an unsent general question follow you between pages in the same tab. Use **Clear conversation** to erase the history. Keep passwords and confidential information out of chat. A record check expires when you change the form or leave the page. A confirmed review shows instructions. Only the workspace form saves a change.
 
