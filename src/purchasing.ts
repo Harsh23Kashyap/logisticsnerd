@@ -127,6 +127,23 @@ function addPortion() {
   const container = document.createElement('fieldset');
   container.className = 'purchasing-panel';
   container.innerHTML = `<legend>Received portion</legend><div class="purchasing-fields">${select('po_line_id','Approved PO line',lines,r=>`Line #${r.id} · PO #${r.purchase_order_id} · ${referenceName(r.item_id)}`)}${select('location_id','Stock location',refs('location'),r=>referenceName(r.id))}${field('quantity','Physical quantity received','number','min="1" step="1"')}<label>Lot number (optional)<input name="lot_number"></label><label>Expiry date (optional)<input name="expiry_date" type="date"></label></div><label>Reservation splits (one per line: allocation ID, customer line ID, quantity)<textarea name="allocations" placeholder="12, 5, 3&#10;13, 6, 2" aria-label="Reservation splits"></textarea></label><p>Leave splits empty to receive free stock.</p><button type="button" class="purchasing-button secondary" data-remove-portion>Remove portion</button>`;
+  const splits = container.querySelector<HTMLTextAreaElement>('[name=allocations]')!;
+  const received = container.querySelector<HTMLInputElement>('[name=quantity]')!;
+  const validateSplits = () => {
+    splits.setCustomValidity('');
+    delete splits.dataset.issue;
+    try {
+      const total = parseReceiptSplits(splits.value).reduce((sum, row) => sum + row.quantity, 0);
+      if (received.validity.valid && received.value && total > received.valueAsNumber) {
+        throw new ReceiptFormError('portion-limit', `You want to reserve ${total} units, but you received ${received.value} here. Check the quantities in each row.`);
+      }
+    } catch (error) {
+      if (!(error instanceof ReceiptFormError)) throw error;
+      splits.setCustomValidity(error.message);
+      splits.dataset.issue = error.issue;
+    }
+  };
+  container.addEventListener('input', validateSplits);
   container.querySelector('[data-remove-portion]')?.addEventListener('click', () => {
     container.remove();
     receiptEdited();
@@ -152,6 +169,11 @@ function receiptFieldProblem(form: HTMLFormElement) {
   }
 }
 
+function splitProblem(form: HTMLFormElement) {
+  const issue = form.querySelector<HTMLTextAreaElement>('textarea[data-issue]')?.dataset.issue;
+  return receiptIssues.find(code => code === issue);
+}
+
 function receiptHelp(): ReceiptHelp | undefined {
   const form = app.querySelector<HTMLFormElement>('#delivery');
   if (!form || !data || loading || busy) return;
@@ -159,6 +181,8 @@ function receiptHelp(): ReceiptHelp | undefined {
   if (!data.purchase_orders.some(order => order.status === 'approved')) stage = 'approval';
   else if (!form.querySelector('#receipt-portions fieldset')) stage = 'portion';
   else stage = receiptFieldProblem(form) ?? stage;
+  const issue = splitProblem(form);
+  if (issue && !uncertainReceipt()) return { workflow: 'receiving', stage, outcome:'invalid', issue };
   return { workflow: 'receiving', stage, ...receiptAttempt };
 }
 
@@ -259,6 +283,21 @@ function bind() {
     }));
     document.querySelector<HTMLSelectElement>('#allocation [name="demand_line_id"]')!.innerHTML = '<option value="">Select…</option>' + options(available, d => `#${d.id} · ${demandLabel(d)} · ${referenceName(d.item_id)}`);
   });
+  const customerLine = document.querySelector<HTMLSelectElement>('#allocation [name=demand_line_id]');
+  const allocationQuantity = document.querySelector<HTMLInputElement>('#allocation [name=quantity]');
+  function updateAllocationLimit() {
+    if (!allocationQuantity) return;
+    allocationQuantity.removeAttribute('max');
+    const line = data?.purchase_lines.find(row => row.id === Number(allocationLine?.value));
+    const demand = data?.demands.find(row => row.id === Number(customerLine?.value));
+    if (!line || !demand || !data) return;
+    const assigned = data.allocations.filter(row => row.po_line_id === line.id)
+      .reduce((total, row) => total + row.quantity, 0);
+    const limit = Math.min(line.quantity - assigned, Number(demand.remaining_to_buy));
+    if (Number.isSafeInteger(limit)) allocationQuantity.max = String(Math.max(0, limit));
+  }
+  allocationLine?.addEventListener('change', updateAllocationLimit);
+  customerLine?.addEventListener('change', updateAllocationLimit);
   document.querySelector('#add-portion')?.addEventListener('click', () => {
     addPortion();
     receiptEdited();
@@ -269,7 +308,7 @@ function bind() {
   delivery?.addEventListener('change', receiptEdited);
   delivery?.addEventListener('invalid', () => {
     const stage = receiptFieldProblem(delivery);
-    const issue = receiptIssues.find(code => code === stage);
+    const issue = splitProblem(delivery) ?? receiptIssues.find(code => code === stage);
     if (!uncertainReceipt() && issue) receiptAttempt = { outcome: 'invalid', issue };
     invalidateGuide();
   }, true);
@@ -312,6 +351,8 @@ function purchasingHelp(): WorkspaceHelp | undefined {
   if (!data || busy || loading) return;
   const stage = (): WorkspaceStage<'purchasing'> => {
     if (!data?.demands.length) return 'demand';
+    if (data.demands.every(d => d.order_progress === 'delivered')) return 'delivered';
+    if (data.demands.every(d => ['shipped','delivered'].includes(String(d.order_progress)))) return 'shipped';
     if (data.demands.every(d => !Number(d.remaining_to_buy) && !Number(d.inbound_quantity))) return 'covered';
     if (!refs('supplier').length) return 'supplier';
     if (!refs('item').length) return 'item';

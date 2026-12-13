@@ -336,7 +336,12 @@ function orderHelp(): WorkspaceHelp | undefined {
       const draftIds = new Set(drafts.map(order => order.id));
       return active('customer_order_lines').some(line => draftIds.has(Number(line.values.order_id))) ? 'submit' : 'line';
     }
-    return orders.length ? 'purchasing' : 'order';
+    if (!orders.length) return 'order';
+    const open = orders.filter(order => order.system?.progress !== 'delivered');
+    if (!open.length) return 'delivered';
+    if (open.length > 1) return 'multiple';
+    const progress = open[0].system?.progress;
+    return progress === 'reserved' || progress === 'shipped' || progress === 'partial' ? progress : 'purchasing';
   };
   return { workflow: 'business', stage: businessStage(), ...(failed ? { problem: 'check-form' } : {}) };
 }

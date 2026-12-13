@@ -244,6 +244,8 @@ function shippingHelp(): WorkspaceHelp | undefined {
   const stage = (): WorkspaceStage<'shipping'> => {
     if (!data?.orders.length) return 'empty';
     if (!selectedOrder) return 'order';
+    const lines = data.orders.find(order => order.order_ref === selectedOrder)?.lines;
+    if (lines?.length && lines.every(line => line.delivered !== null && line.delivered >= line.quantity)) return 'delivered';
     if (detail?.status === 'draft') {
       if (detail.lines.length) return 'dispatch';
       return plannableReservations().length ? 'items' : 'stock';
