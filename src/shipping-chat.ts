@@ -43,14 +43,14 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     <button class="shipping-chat-launch" type="button" aria-controls="shipping-chat-panel" aria-expanded="false" aria-haspopup="dialog">
       ${icon('spark')} Ask LogisticsNerd
     </button>
-    <section class="shipping-chat-panel" id="shipping-chat-panel" role="dialog" aria-labelledby="shipping-chat-title" aria-describedby="shipping-chat-status" hidden>
+    <section class="shipping-chat-panel" id="shipping-chat-panel" role="dialog" tabindex="-1" aria-labelledby="shipping-chat-title" aria-describedby="shipping-chat-status" hidden>
       <header class="shipping-chat-header">
         <span class="shipping-chat-mark">${brandMark}</span>
         <div>
-          <h2 id="shipping-chat-title" tabindex="-1">Ask LogisticsNerd</h2>
+          <h2 id="shipping-chat-title">Ask LogisticsNerd</h2>
           <p id="shipping-chat-status">Shipping guide</p>
         </div>
-        <button class="shipping-chat-icon" type="button" data-clear aria-label="Clear conversation" title="Clear conversation" hidden>${icon('reset')}</button>
+        <button class="shipping-chat-toggle" type="button" aria-expanded="false" aria-controls="guide-tools" data-tools hidden>More tools</button>
         <button class="shipping-chat-close" type="button" aria-label="Close chat">${icon('x')}</button>
       </header>
       <div class="shipping-chat-history" aria-label="Conversation and workflow" tabindex="0">
@@ -60,48 +60,61 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
           <div class="shipping-chat-start-actions">
             <button type="button" data-prompt="What should I do next?" hidden>${icon('box')}<span>${shippingPage ? 'Help me ship an order' : purchasingPage ? 'Walk me through purchasing' : 'Walk me through my first order'}</span>${icon('arrow')}</button>
             <button type="button" data-prompt="What can I do on this screen?" hidden>${icon('info')}<span>Explain this screen</span>${icon('arrow')}</button>
+            <button type="button" data-prompt="Check my work" hidden>${icon('checkCircle')}<span>Check my work</span>${icon('arrow')}</button>
             ${getOrderRef ? `<button type="button" data-split>${icon('list')}<span>Plan a split shipment</span>${icon('arrow')}</button>` : ''}
           </div>
+          <p class="shipping-chat-note">You choose when to save changes.</p>
         </div>
         <div class="shipping-chat-messages" role="log" aria-label="Conversation"></div>
         <div class="shipping-chat-workflow"></div>
       </div>
-      <div class="shipping-chat-controls">
-        <button class="shipping-chat-tool" type="button" data-return hidden>${icon('back')} Back to chat</button>
-        ${getOrderRef ? '<button class="shipping-chat-tool" type="button" data-split-shortcut hidden>Plan a split shipment</button>' : ''}
-        <div class="shipping-chat-shortcuts" hidden>
-          <button type="button" class="shipping-chat-tool" data-next>What next?</button>
-          <button type="button" class="shipping-chat-tool" data-check>Check my work</button>
-          <button type="button" class="shipping-chat-tool" aria-expanded="false" aria-controls="guide-tools" data-tools>More tools</button>
+      <section id="guide-tools" aria-label="More tools" hidden>
+        <h3>Help on this page</h3>
+        <div class="shipping-chat-form-help">
+          ${helpControls.map(help => `<button class="shipping-chat-tool" type="button" data-form-help="${help.workflow}">${escape(help.label)}</button>`).join('')}
+          <button class="shipping-chat-tool" type="button" data-prompt="What can I do on this screen?">Explain this screen</button>
+          ${getOrderRef ? '<button class="shipping-chat-tool" type="button" data-split>Plan a split shipment</button>' : ''}
         </div>
-        <div id="guide-tools" hidden>
-        ${records ? `<label class="shipping-chat-context" hidden>Record context
-          <select><option value="">General help</option>
-            ${records.choices.map(choice => `<option value="${choice.kind}">${escape(choice.label)}</option>`).join('')}
-          </select>
-        </label>` : ''}
-        ${actions.length ? `<details class="shipping-chat-action" hidden>
+        ${records ? `<h3>Check records</h3>
+          <label class="shipping-chat-context">Record context
+            <select data-record><option value="">General help</option>
+              ${records.choices.map(choice => `<option value="${choice.kind}">${escape(choice.label)}</option>`).join('')}
+            </select>
+          </label>` : ''}
+        ${actions.length ? `<details class="shipping-chat-action">
           <summary>Review a form action</summary>
           <label class="shipping-chat-context">Action
             <select>${actions.map(action => `<option value="${action.id}">${escape(action.label)}</option>`).join('')}</select>
           </label>
           <button class="shipping-chat-tool" type="button" data-review-action>Check selected records and form</button>
         </details>` : ''}
-        ${helpControls.length ? `<div class="shipping-chat-context shipping-chat-form-help" hidden>
-          <div>${helpControls.map(help => `<button class="shipping-chat-tool" type="button" data-form-help="${help.workflow}">${escape(help.label)}</button>`).join('')}</div>
-          <select aria-label="Guide detail"><option value="guided">Beginner · step by step</option><option value="concise">Short answers</option></select>
-        </div>` : ''}
-        <select class="shipping-chat-library" aria-label="Browse logistics topics" data-library hidden>
+        <h3>Guide</h3>
+        <label class="shipping-chat-context">Guide detail
+          <select data-detail><option value="guided">Beginner · step by step</option><option value="concise">Short answers</option></select>
+        </label>
+        <select class="shipping-chat-library" aria-label="Browse logistics topics" data-library>
           <option value="">Browse logistics topics…</option>
         </select>
+        <details class="shipping-chat-clear">
+          <summary>Clear conversation</summary>
+          <p>This removes the chat and unsent question from this tab. Your business records stay saved.</p>
+          <button type="button" class="shipping-chat-tool" data-cancel>Cancel</button>
+          <button type="button" class="shipping-chat-tool" data-clear>Clear chat</button>
+        </details>
+      </section>
+      <div class="shipping-chat-controls">
+        <button class="shipping-chat-tool" type="button" data-return hidden>${icon('back')} Back to chat</button>
+        <div class="shipping-chat-shortcuts" hidden>
+          <button type="button" class="shipping-chat-tool" data-next>${icon('arrow')}<span>What next?</span></button>
+          <button type="button" class="shipping-chat-tool" data-check>${icon('checkCircle')} Check my work</button>
+          ${getOrderRef ? '<button class="shipping-chat-tool" type="button" data-split-shortcut hidden>Plan a split shipment</button>' : ''}
         </div>
-        <p class="shipping-chat-selection" hidden></p>
+        <button type="button" class="shipping-chat-selection" title="Switch to general help" hidden></button>
         <p class="shipping-chat-problem" role="status" hidden></p>
         <form class="shipping-chat-form" hidden>
           <textarea id="shipping-chat-question" aria-label="Your question" placeholder="Ask a question…" rows="1" maxlength="1000"></textarea>
           <button class="shipping-chat-send shipping-chat-submit" type="submit" aria-label="Send" title="Send" disabled>${icon('arrow')}</button>
         </form>
-        <p class="shipping-chat-note" hidden>On this device · Only you can save changes</p>
       </div>
     </section>`;
 
@@ -116,7 +129,6 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   const screen = currentPage() === '/business.html' ? 'Business' : shippingPage ? 'Shipping' : 'Purchasing';
   const launcher = host.querySelector<HTMLButtonElement>('.shipping-chat-launch')!;
   const panel = host.querySelector<HTMLElement>('.shipping-chat-panel')!;
-  const title = host.querySelector<HTMLElement>('#shipping-chat-title')!;
   const close = host.querySelector<HTMLButtonElement>('.shipping-chat-close')!;
   const history = host.querySelector<HTMLElement>('.shipping-chat-history')!;
   const welcome = host.querySelector<HTMLElement>('.shipping-chat-start')!;
@@ -128,12 +140,12 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   const clear = host.querySelector<HTMLButtonElement>('[data-clear]')!;
   const splitShortcut = host.querySelector<HTMLButtonElement>('[data-split-shortcut]');
   const backToChat = host.querySelector<HTMLButtonElement>('[data-return]')!;
-  const recordContext = host.querySelector<HTMLSelectElement>('label.shipping-chat-context select');
+  const recordContext = host.querySelector<HTMLSelectElement>('[data-record]');
   const actionPanel = host.querySelector<HTMLDetailsElement>('.shipping-chat-action');
   const actionSelect = actionPanel?.querySelector('select');
   const reviewButton = actionPanel?.querySelector<HTMLButtonElement>('[data-review-action]');
   const formHelp = host.querySelector<HTMLElement>('.shipping-chat-form-help');
-  const detail = formHelp?.querySelector('select');
+  const detail = host.querySelector<HTMLSelectElement>('[data-detail]');
   const selection = () => {
     const choice = records?.choices.find(item => item.kind === recordContext?.value);
     return choice ? records?.selection(choice.kind) : undefined;
@@ -146,17 +158,36 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   let activeHelp: FormHelpRequest['active'];
   let activeForm: string | undefined;
   let invalidField: FormFieldIssue | undefined;
+  const nextLabel = host.querySelector<HTMLElement>('[data-next] span')!;
   const shortcuts = host.querySelector<HTMLElement>('.shipping-chat-shortcuts')!;
   const tools = host.querySelector<HTMLElement>('#guide-tools')!;
   const toggle = host.querySelector<HTMLButtonElement>('[data-tools]')!;
   const contextNote = host.querySelector<HTMLElement>('.shipping-chat-selection')!;
+  const confirmClear = host.querySelector<HTMLDetailsElement>('.shipping-chat-clear')!;
+  function closeConfirmation() {
+    confirmClear.open = false;
+    confirmClear.querySelector('summary')?.focus();
+  }
+  host.querySelector('[data-cancel]')!.addEventListener('click', closeConfirmation);
   function setTools(open: boolean) {
+    history.hidden = open;
+    confirmClear.open = false;
+    if (actionPanel) actionPanel.open = false;
     tools.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? 'Hide tools' : 'More tools';
-    contextNote.hidden = open || !recordContext?.value;
-    contextNote.textContent = contextNote.hidden ? '' : 'Checking: ' + recordContext?.selectedOptions[0]?.text;
+    if (open) {
+      tools.scrollTop = 0;
+      confirmClear.hidden = !messages.hasChildNodes() && !question.value;
+    }
+    updateView();
   }
+  contextNote.addEventListener('click', () => {
+    if (recordContext) recordContext.value = '';
+    invalidateRecords();
+    updateView();
+    question.focus();
+  });
   toggle.addEventListener('click', () => setTools(Boolean(tools.hidden)));
   host.querySelector('[data-next]')!.addEventListener('click', () => void answer('What next?'));
   host.querySelector('[data-check]')!.addEventListener('click', () => void answer('Check my work'));
@@ -196,7 +227,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
       send.disabled = !question.value.trim();
       const open = sessionStorage.getItem(openKey) === 'true';
       if (open === panel.hidden) show(open);
-      history.scrollTop = history.scrollHeight;
+      history.scrollTop = messages.hasChildNodes() ? history.scrollHeight : 0;
     } catch { /* No browser storage. */ }
   }
 
@@ -218,11 +249,21 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   }
 
   function updateView() {
-    messages.hidden = workflow.hasChildNodes();
-    welcome.hidden = workflow.hasChildNodes() || messages.hasChildNodes();
-    if (splitShortcut) splitShortcut.hidden = !welcome.hidden || workflow.hasChildNodes();
-    backToChat.hidden = !workflow.hasChildNodes();
-    if (!form.hidden) clear.hidden = !welcome.hidden;
+    const planning = workflow.hasChildNodes();
+    messages.hidden = planning;
+    welcome.hidden = planning || messages.hasChildNodes();
+    const switched = turns.length > 0 && turns.at(-1)?.page !== currentPage() && !generation;
+    shortcuts.classList.toggle('workspace-changed', switched);
+    nextLabel.textContent = switched ? 'Next in ' + screen : 'What next?';
+    backToChat.hidden = !planning;
+    toggle.hidden = form.hidden || planning;
+    shortcuts.hidden = form.hidden || !tools.hidden || planning || !messages.hasChildNodes();
+    const split = !switched && splitShortcut && turns.at(-1)?.reply?.sources?.some(source => source.id === 'shipping.split-and-carriers');
+    if (splitShortcut) splitShortcut.hidden = !split;
+    host.querySelector<HTMLElement>('[data-check]')!.hidden = Boolean(split);
+    contextNote.hidden = !tools.hidden || planning || !recordContext?.value;
+    contextNote.textContent = contextNote.hidden ? '' : recordContext?.selectedOptions[0]?.text + '  ×';
+    contextNote.setAttribute('aria-label', 'Switch to general help from ' + (recordContext?.selectedOptions[0]?.text ?? ''));
   }
 
   function clearWorkflow() {
@@ -258,6 +299,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
         continue;
       }
       const user = addMessage('user', input);
+      if (page === previous) user.querySelector('span')!.hidden = true;
       if (page !== previous) {
         const label = page === '/business.html' ? 'Business' : page === '/shipments.html' ? 'Shipping' : 'Purchasing';
         user.querySelector('span')!.textContent = 'You · ' + label;
@@ -334,15 +376,18 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     launcher.setAttribute('aria-expanded', String(open));
     launcher.hidden = open;
     panel.hidden = !open;
-    (open ? title : launcher).focus({ preventScroll: true });
-    if (open) history.scrollTop = history.scrollHeight;
+    (open ? panel : launcher).focus({ preventScroll: true });
+    if (open) history.scrollTop = messages.hasChildNodes() && !workflow.hasChildNodes() ? history.scrollHeight : 0;
+    else if (!tools.hidden) setTools(false);
     try { sessionStorage.setItem(openKey, String(open)); } catch { /* Optional. */ }
   }
 
   async function checkAction(ticket?: string) {
     const action = actions.find(item => item.id === actionSelect?.value);
     if (!action || !records || !reviewButton || generation) return;
+    setTools(false);
     clearWorkflow();
+    if (!ticket) panel.focus({preventScroll:true});
     if (ticket) turns = turns.filter(turn => turn.reply?.actionReview?.ticket !== ticket);
     invalidateRecords();
     if (ticket) renderTurns();
@@ -382,7 +427,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   async function answer(input: string, focus?: FormHelpRequest['focus']) {
     if (generation || form.hidden || !input.trim()) return;
     if (!tools.hidden) {
-      if (tools.contains(document.activeElement)) question.focus({preventScroll:true});
+      if (tools.contains(document.activeElement)) toggle.focus({preventScroll:true});
       setTools(false);
     }
     clearWorkflow();
@@ -546,6 +591,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   }
 
   function startSplit() {
+    setTools(false);
     if (pendingQuestion && !question.value) question.value = pendingQuestion;
     pendingQuestion = '';
     generation?.abort();
@@ -562,14 +608,14 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     }
     void load(orderRef, showSplitForm);
   }
-  host.querySelector('[data-split]')?.addEventListener('click', startSplit);
+  host.querySelectorAll('[data-split]').forEach(button => button.addEventListener('click', startSplit));
   splitShortcut?.addEventListener('click', startSplit);
   backToChat.addEventListener('click', () => {
     clearWorkflow();
     renderTurns();
-    title.focus({ preventScroll: true });
+    panel.focus({ preventScroll: true });
   });
-  clear.addEventListener('click', () => {
+  function clearConversation() {
     generation?.abort();
     generation = undefined;
     verifyingRecords = false;
@@ -582,15 +628,21 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     clearWorkflow();
     renderTurns();
     question.value = '';
+    history.scrollTop = 0;
     pendingQuestion = '';
     saveDraft();
     send.disabled = true;
+  }
+  clear.addEventListener('click', () => {
+    clearConversation();
+    panel.focus({preventScroll:true});
   });
   host.querySelectorAll<HTMLButtonElement>('[data-prompt]').forEach(button =>
     button.addEventListener('click', () => { void answer(button.dataset.prompt!); }));
   recordContext?.addEventListener('change', () => {
     activeHelp = undefined;
     invalidateRecords();
+    updateView();
   });
   actionSelect?.addEventListener('change', invalidateRecords);
   detail?.addEventListener('change', () => {
@@ -672,19 +724,13 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     if (!await guideEnabled(controller.signal) || controller.signal.aborted) return;
     host.hidden = false;
     form.hidden = false;
-    library.hidden = false;
-    shortcuts.hidden = false;
-    if (recordContext) recordContext.closest('label')!.hidden = false;
-    if (actionPanel) actionPanel.hidden = false;
-    if (formHelp) formHelp.hidden = false;
     if (detail) detail.value = guideDetail();
-    host.querySelector<HTMLElement>('.shipping-chat-note')!.hidden = false;
+    updateView();
     updateMilestone();
     host.querySelector<HTMLElement>('[data-welcome-copy]')!.textContent =
       screen === 'Business' ? 'Start with your business, then add an item, a customer and their order.'
       : screen === 'Shipping' ? 'Choose a customer order to plan a shipment or record a delivery update.'
       : 'Check what you need to buy, record a supplier quote or receive goods.';
-    host.querySelector<HTMLElement>('#shipping-chat-question')!.setAttribute('placeholder', 'Ask “What next?” or “What is a backorder?”');
     host.querySelectorAll<HTMLButtonElement>('[data-prompt]').forEach(button => { button.hidden = false; });
     if (!workflow.hasChildNodes()) restoreConversation();
   }
@@ -694,10 +740,17 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.isComposing) {
       event.stopPropagation();
-      show(false);
+      if (confirmClear.open) closeConfirmation();
+      else if (!tools.hidden) {
+        setTools(false);
+        toggle.focus();
+      } else show(false);
     }
   });
-  question.addEventListener('input', () => { send.disabled = Boolean(generation) || !question.value.trim(); });
+  question.addEventListener('input', () => {
+    send.disabled = Boolean(generation) || !question.value.trim();
+    if (!tools.hidden) confirmClear.hidden = !messages.hasChildNodes() && !question.value;
+  });
   question.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -728,7 +781,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     }
   });
   if (browserOnly) window.addEventListener('logisticsnerd:signout', () => {
-    clear.click();
+    clearConversation();
     form.hidden = true;
     host.hidden = true;
   });
