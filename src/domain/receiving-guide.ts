@@ -43,7 +43,7 @@ const formNext: Record<ReceiptStage, string> = {
   line: 'Choose the matching **Approved PO line**. A PO line is the row for this item on the supplier purchase.',
   location: 'Choose where the goods are physically stored in **Stock location**. If the list is empty, add or restore a location in **Business setup & records → Locations**. Keep the delivery details handy before leaving the form.',
   quantity: 'Enter the units that actually arrived for this portion in **Physical quantity received**. Compare the total for this purchase line with **Outstanding** in **Purchase progress**.',
-  review: 'Decide whether to set these goods aside for a customer order. If yes, verify the allocation and enter it in **Reservation splits**. Ask me where to find the allocation ID. When you review the form, **Record delivery and reservations** is its save control.',
+  review: 'Decide whether to set these goods aside for a customer order. If yes, verify the allocation and enter it in **Reservation splits**. Ask me where to find the allocation ID. Check the quantities. Select **Record delivery and reservations** to save.',
 };
 
 const conciseNext: Record<ReceiptStage, string> = {
@@ -74,7 +74,7 @@ const fixes: Record<ReceiptIssueCode, string> = {
 
 const reconcile = 'Keep the original delivery reference and inputs. Ask an authorized operator to check that exact receipt before submitting again. **Read progress** shows totals and cannot identify a specific delivery.';
 const recovery: Record<ReceiptOutcome, string> = {
-  invalid: 'The form stopped before sending the latest receipt attempt.',
+  invalid: 'Fix this before you record the delivery.',
   rejected: 'Purchasing rejected the latest receipt attempt. That attempt saved no stock.',
   uncertain: `The last receipt attempt in this tab is unconfirmed. ${reconcile}`,
   'reference-conflict': `Purchasing reported a conflict with the delivery or its original request. ${reconcile}`,

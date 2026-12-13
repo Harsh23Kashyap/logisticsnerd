@@ -492,6 +492,39 @@ describe('local Ministral guide', () => {
     expect(model).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['setup', 'I have no idea what I’m doing', 'one step at a time'],
+    ['item', 'Someone ordered five mugs from me', 'Items'],
+    ['customer', 'I skipped a step', 'Customers'],
+    ['purchasing', 'A customer placed an order with me', 'Customer orders'],
+    ['choose', 'Where was I?', 'several draft orders'],
+    ['line', 'I’m a beginner', 'Unit price'],
+  ])('uses the current business stage for a beginner at %s', async (stage, content, expected) => {
+    const model = vi.fn();
+    const {result} = await request(localGuideMiddleware(local, model), {body:{
+      page:'/business.html', messages:[{role:'user', content}], help:{forms:[{workflow:'business', stage}]},
+    }});
+    expect(result.answer).toContain(expected);
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it('does not certify a form based on the stage alone', async () => {
+    const {result} = await request(localGuideMiddleware(local, vi.fn()), {body:{
+      page:'/business.html', messages:[{role:'user', content:'Does this look right?'}],
+      help:{forms:[{workflow:'business', stage:'submit'}]},
+    }});
+    expect(result).toMatchObject({checked:false, answer:expect.stringContaining('original document')});
+  });
+
+  it('answers a split question without suggesting another dispatch for a delivered order', async () => {
+    const {result} = await request(localGuideMiddleware(local, vi.fn()), {body:{
+      page:'/shipments.html', messages:[{role:'user',content:'How do I plan a split shipment?'}],
+      help:{forms:[{workflow:'shipping',stage:'delivered'}]},
+    }});
+    expect(result.answer).toContain('already delivered');
+    expect(result.answer).toContain('separate drafts');
+  });
+
   it('keeps a shipping validation error distinct from submission guidance', async () => {
     const model = vi.fn();
     const {result} = await request(localGuideMiddleware(local, model), {body:{

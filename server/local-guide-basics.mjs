@@ -1,4 +1,4 @@
-import { checkedHelp, guideText, helpForm, mentions } from './local-guide-help.mjs';
+import { incomingGoods, sendGoods, customerRequest, checkedHelp, guideText, helpForm, mentions } from './local-guide-help.mjs';
 
 const business = '/business.html';
 const purchasing = '/purchasing.html';
@@ -30,7 +30,7 @@ export function basicsReply(page, question, help, articles, forms) {
   }
   if (mentions(text, ['receipt', 'delivery', 'goods receipt']) && mentions(text, ['purchase order', 'po', 'which order']) &&
       mentions(text, ['which', 'linked', 'belongs', 'belong', 'match', 'tied', 'connected'])) {
-    return { ...reply('receiving.record-delivery', 'In **Purchasing**, look under **Purchase progress**. Enter the number from the receipt confirmation in **Receipt number for chat**. Choose **Saved receipt** in chat and ask again. For a new delivery, check the PO number beside **Approved PO line**. A receipt can include more than one purchase order.', purchasing), traceReceipt:true };
+    return { ...reply('receiving.record-delivery', 'In **Purchasing**, look under **Purchase progress**. Enter the number from the receipt confirmation in **Receipt number for chat**. In chat, choose **More tools → Record context → Saved receipt** and ask again. For a new delivery, check the PO number beside **Approved PO line**. A receipt can include more than one purchase order.', purchasing), traceReceipt:true };
   }
   if (mentions(text, ['where', 'which location', 'which warehouse']) && mentions(text, ['goods', 'delivery', 'arrive', 'arrived', 'incoming stock', 'received items']) &&
       !mentions(text, ['id', 'allocation', 'reference', 'shipment', 'customer', 'tracking', 'package came in'])) {
@@ -64,6 +64,10 @@ export function basicsReply(page, question, help, articles, forms) {
   }
   if (mentions(text, ['reserved']) && mentions(text, ['inbound'])) {
     return reply('purchasing.read-demand', '**Reserved** units are already here and set aside for the customer. **Inbound** units are on an approved purchase and haven’t arrived yet. Both reduce **Remaining to buy**.');
+  }
+  if (page === business && mentions(text, ['forgot', 'skipped', 'missed', 'left out']) && mentions(text, ['item', 'order line', 'product']) &&
+      ['submit', 'line', 'purchasing', 'partial', 'reserved', 'shipped', 'delivered'].includes(helpForm(help, 'business')?.stage)) {
+    return reply('business.draft-order', 'Find the order in **Customer orders**. If it is a draft, check **Customer order lines** before adding the missing item. If you already submitted it, the lines are locked. Ask the person handling Purchasing to check the order before you enter anything again.');
   }
   if (page === business && !['setup', 'settings'].includes(helpForm(help, 'business')?.stage)) {
     if (mentions(text, ['warehouses', 'warehouse', 'storage location', 'place to keep', 'where i keep']) &&
@@ -99,7 +103,7 @@ export function basicsReply(page, question, help, articles, forms) {
       return reply('purchasing.quote', 'Ask the supplier for current terms. Record a new quote version with the revised price, quantity, dates and expiry. An existing purchase line still uses its original version. Check that line before approval.');
     }
     if (mentions(text, ['approve', 'approval']) && mentions(text, ['why', 'blocked', 'failing', 'failed', 'can t', 'error'])) {
-      return reply('purchasing.approve', 'If there is usable free stock, keep the purchase in draft and recheck demand and stock. Check that all lines are allocated and the quote is current. For a partial check, choose **Draft purchase to approve** and select **Selected purchase for approval** in chat. An authorized approver must also verify dates, expiry and budget.');
+      return reply('purchasing.approve', 'If there is usable free stock, keep the purchase in draft and recheck demand and stock. Check that all lines are allocated and the quote is current. For a partial check, choose **Draft purchase to approve** and select **More tools → Record context → Selected purchase for approval** in chat. An authorized approver must also verify dates, expiry and budget.');
     }
   }
   if (page === purchasing && mentions(text, ['progress', 'received so far', 'how much did we get', 'still due', 'how many arrived'])) {
@@ -155,13 +159,13 @@ export function basicsReply(page, question, help, articles, forms) {
   if (page === business && !helpForm(help, 'business') && mentions(text, ['where should i start', 'first order'])) {
     return reply('workspace.choose-surface', screens[business]);
   }
-  if (page !== business && mentions(text, ['first order', 'new customer order', 'add a customer', 'enter an order', 'create an order'])) {
+  if (page !== business && (customerRequest(text) || mentions(text, ['first order', 'new customer order', 'add a customer', 'enter an order', 'create an order']))) {
     return reply('business.draft-order', 'Open **Business setup & records**. You’ll need an item and a customer before you can enter their order.', business);
   }
-  if (page !== purchasing && mentions(text, ['receive goods', 'goods arrived', 'receive a delivery', 'record a delivery', 'supplier quote'])) {
+  if (page !== purchasing && (incomingGoods(text) || mentions(text, ['receive goods', 'receive a delivery', 'record a delivery', 'supplier quote']))) {
     return reply('purchasing.read-demand', 'Open **Purchasing**. Check **Customer demand** for the order, then choose the form for your quote or delivery.', purchasing);
   }
-  if (page !== shipping && mentions(text, ['ship an order', 'ship this order', 'ship my order', 'send a shipment', 'split shipment'])) {
+  if (page !== shipping && (sendGoods(text) || mentions(text, ['ready to ship', 'ship an order', 'ship this order', 'ship my order', 'send a shipment', 'split shipment']))) {
     return reply('shipping.plan-quantity', 'Open **Shipping** and choose the customer order. Check **Available to plan** before preparing a shipment.', shipping);
   }
   return null;

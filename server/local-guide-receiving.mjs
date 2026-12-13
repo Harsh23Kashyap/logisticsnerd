@@ -1,5 +1,5 @@
 import { receiptIssues, receiptOutcomes, receiptStages, receivingHelp } from '../src/domain/receiving-guide.ts';
-import { asksNext, checkedHelp, guideText, helpForm, mentions as contains } from './local-guide-help.mjs';
+import { incomingGoods, asksForCheck, asksNext, checkedHelp, guideText, helpForm, mentions as contains } from './local-guide-help.mjs';
 const topics = [
   ['recovery', 'receiving.retry', ['did it go through', 'try again', 'retry', 'did it save', 'did this save', 'did this receipt save', 'save status', 'submit again', 'timed out', 'timeout', 'duplicate', 'refresh failed']],
   ['reference', 'receiving.record-delivery', ['same reference', 'new reference', 'reuse', 'another reference', 'different reference', 'delivery reference', 'document reference']],
@@ -18,7 +18,8 @@ export function receivingReply(page, question, help, articles, pickedArticle) {
   if (page !== '/purchasing.html') return null;
   const form = receiptForm(helpForm(help, 'receiving'));
   const text = guideText(question);
-  const receiving = contains(text, ['package came in', 'receipt', 'receiving', 'receive', 'delivery', 'received portion', 'approved po line', 'goods arrived', 'units arrived', 'units physically arrived']);
+  const arrival = incomingGoods(text);
+  const receiving = arrival || contains(text, ['package came in', 'receipt', 'receiving', 'receive', 'delivery', 'received portion', 'approved po line', 'goods arrived', 'units arrived', 'units physically arrived']);
   const active = Boolean(form) && help?.active === 'receiving';
   const match = topics.find(([topic, id, phrases]) =>
     (receiving && (contains(text, phrases) || (topic !== 'reference' && contains(text, articles.find(article => article.id === id)?.aliases ?? []))))
@@ -26,7 +27,7 @@ export function receivingReply(page, question, help, articles, pickedArticle) {
     || (topic === 'splits' && contains(text, phrases))
     || (topic === 'recovery' && active && contains(text, [...phrases, 'what did i do wrong', 'why did it fail']))
   );
-  const next = help?.focus === 'receiving' || (active && asksNext(text));
+  const next = help?.focus === 'receiving' || arrival || (active && (asksNext(text) || asksForCheck(text)));
   const selected = match ?? topics.find(([topic, id]) => topic !== 'reference' && id === pickedArticle)
     ?? (next && form ? topics.at(-1) : null);
   if (!selected) return null;
