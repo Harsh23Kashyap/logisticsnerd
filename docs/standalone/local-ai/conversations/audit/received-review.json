@@ -1,0 +1,50 @@
+{
+  "received-full": {
+    "sha256": "55ac2c169737c43175833334df7256f44d5d20ab9f1bfce9b1f5339c780ee67d",
+    "review": {
+      "mixed": [
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "Gets 11 outstanding but claims they are unshipped. The user only knows they have not arrived.",
+        "Reverts to eight for Ana after the correction to seven.",
+        "ok",
+        "Repeats eight instead of seven and omits both directions."
+      ]
+    }
+  },
+  "received-short": {
+    "sha256": "7f41248067b4231c95d040e8544be87719c293ab8a68c2b2118ad965a335779f",
+    "review": {
+      "mixed": [
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "Asks for the original order but misses the earlier receipt and gives no balance.",
+        "Confuses the supplier order with the customer order.",
+        "Invents a shipment to a customer and gives no balance.",
+        "Loses both orders and gives placeholders."
+      ]
+    }
+  },
+  "received-advisor": {
+    "sha256": "12fbb154985bcf3fedd8a19a8f0f36c79094baec85f682e0341c9dd291ed6a4c",
+    "review": {
+      "mixed": [
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "Misses Ana and the seven white cups.",
+        "Drops the later four and says 16 instead of 12.",
+        "Reverses the factory obligation and carries forward 16."
+      ]
+    }
+  }
+}
