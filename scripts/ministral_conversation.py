@@ -35,7 +35,7 @@ def prompt(tokenizer, messages):
                                          return_dict=False, enable_thinking=False)
 
 
-def evaluate(model, tokenizer, system, output, meta):
+def evaluate(model, tokenizer, system, output, meta, groups=None):
     from mlx_lm import stream_generate
     from mlx_lm.sample_utils import make_sampler
     sampler = make_sampler(temp=0.0)
@@ -43,7 +43,7 @@ def evaluate(model, tokenizer, system, output, meta):
         def save(record):
             print(json.dumps(record, ensure_ascii=False), file=f, flush=True)
         save(dict(**meta, prompt=system, max_tokens=BUDGET, temperature=0, history='full'))
-        for suite, scenarios in suites().items():
+        for suite, scenarios in (suites() if groups is None else groups).items():
             for key, turns in scenarios.items():
                 messages = [message('system', system)]
                 for i, (question, _) in enumerate(turns, 1):

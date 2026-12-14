@@ -103,6 +103,9 @@ def score(path, runs):
             pair = tuple(int(note == 'ok' and run[idx]['stop'] == 'stop')
                          for run, note in zip(runs, notes))
             counts[pair] += 1
+            if suite != 'audited' and pair == (1, 0):
+                reason = notes[1] if notes[1] != 'ok' else 'truncated'
+                print('regression', suite, idx, reason)
         print(suite, counts.total(), 'stock', counts[1, 1]+counts[1, 0],
               'adapted', counts[1, 1]+counts[0, 1], 'gained', counts[0, 1], 'lost', counts[1, 0])
     for i, name in enumerate(['stock', 'adapted']):
