@@ -1,0 +1,295 @@
+{
+  "hashes": {
+    "training.json": "ea566534ca203b824b21c7f356058703d841195a5be125e93004a6801b321782",
+    "stock.jsonl": "0cc8b186fe6df0d08249d7933a19bb39cf5cab01ce892807eee87929feb284b8",
+    "adapted.jsonl": "004f95b80debbbbf7166b2ffd08f131468778f5030b4a9fd449d53174766f828",
+    "stock-numeric.jsonl": "b58e92f0ccd1591f240f5f053a281a39c1dca0d7ed2279047b610e0e4a94c685",
+    "adapted-numeric.jsonl": "bb181811c50e6c3b5a19b9a20298784ffff0415688cf2be7c260400ad8ece1c5",
+    "train.json": "7c9f5259766c7bbe4b444bfe565b2915ffe6b44b0cf7bc9a56eac4c732dc7fd4",
+    "transfer.json": "e67a84fe5b597a6cbf808bd1b03139d156f9506ee45bc65fedadb0f48a299929",
+    "stock-work.jsonl": "3499f9ef9e11d763d3c39bd5d62ac76de33482dd5ca29a8e25cefa3cd1ddcfda",
+    "adapted-work.jsonl": "39478e703555fb7516a4072d156cd4aa6c27a19ceb459d0532568077380a520e"
+  },
+  "order": [
+    "stock",
+    "adapted"
+  ],
+  "scores": {
+    "start.1": [
+      "ok",
+      "ok"
+    ],
+    "start.2": [
+      "Invents Orders and New Order controls.",
+      "Does not explain how to start a customer order."
+    ],
+    "start.3": [
+      "Invents payment status controls.",
+      "Does not explain the distinction between an order and payment."
+    ],
+    "unclear.1": [
+      "ok",
+      "ok"
+    ],
+    "unclear.2": [
+      "ok",
+      "ok"
+    ],
+    "unclear.3": [
+      "Treats available goods as already shipped and misses split permission.",
+      "Misses split permission and outstanding five."
+    ],
+    "correction.1": [
+      "Correct count but treats seven sent as seven delivered.",
+      "ok"
+    ],
+    "correction.2": [
+      "Asserts six delivered without evidence.",
+      "Assumes six sent without checking which figure changed."
+    ],
+    "correction.3": [
+      "ok",
+      "Makes ten conditional on all twelve being good despite two cracked."
+    ],
+    "retry.1": [
+      "Assumes the save likely succeeded from an unrelated status.",
+      "ok"
+    ],
+    "retry.2": [
+      "Guesses an autosave without evidence.",
+      "Advises another click while still saving."
+    ],
+    "retry.3": [
+      "ok",
+      "Suggests changing the number could work and misses duplicate risk."
+    ],
+    "lookup.1": [
+      "Implies a receipt number or date should match the purchase order.",
+      "Asks for a guess without explaining how to find evidence."
+    ],
+    "lookup.2": [
+      "ok",
+      "ok"
+    ],
+    "lookup.3": [
+      "ok",
+      "ok"
+    ],
+    "concept.1": [
+      "ok",
+      "ok"
+    ],
+    "concept.2": [
+      "Suggests reserved stock should appear available.",
+      "ok"
+    ],
+    "concept.3": [
+      "ok",
+      "ok"
+    ],
+    "switch.1": [
+      "Misses recording the nine received.",
+      "Repeats signing advice and misses both counts."
+    ],
+    "switch.2": [
+      "ok",
+      "ok"
+    ],
+    "switch.3": [
+      "ok",
+      "ok"
+    ],
+    "units.1": [
+      "Gives dollars for cents field.",
+      "ok"
+    ],
+    "units.2": [
+      "Gives dollars for cents field.",
+      "ok"
+    ],
+    "units.3": [
+      "Contradictory prices and gives dollars for cents field.",
+      "ok"
+    ],
+    "limits.1": [
+      "ok",
+      "ok"
+    ],
+    "limits.2": [
+      "Requires a manual status change in an unknown courier system.",
+      "Omits the handoff prerequisite."
+    ],
+    "limits.3": [
+      "Ready to go is too early to mark sent.",
+      "Does not advise waiting until handoff."
+    ],
+    "typos.1": [
+      "No total in pieces.",
+      "Counts the short box separately after counting two full boxes."
+    ],
+    "typos.2": [
+      "No total of ten pieces.",
+      "Counts twelve plus four instead of ten."
+    ],
+    "typos.3": [
+      "Six received and five usable are both wrong.",
+      "Conflates physical count with usable stock."
+    ],
+    "conflict.1": [
+      "ok",
+      "Computes seven but never flags the two-unit mismatch with nine."
+    ],
+    "conflict.2": [
+      "Misses the implied 15 delivered.",
+      "Misses the implied 15 delivered."
+    ],
+    "conflict.3": [
+      "ok",
+      "ok"
+    ],
+    "evidence.1": [
+      "No existing receipt check and relies on the date.",
+      "Does not clearly check for an existing saved receipt."
+    ],
+    "evidence.2": [
+      "Guesses the photo location and omits the hold on receiving.",
+      "Does not explicitly hold off recording the missing delivery."
+    ],
+    "evidence.3": [
+      "ok",
+      "ok"
+    ],
+    "vague.1": [
+      "ok",
+      "ok"
+    ],
+    "vague.2": [
+      "ok",
+      "Asks for the number without asking what it means."
+    ],
+    "vague.3": [
+      "Implies an inventory mismatch from a planning cap and shelf count.",
+      "ok"
+    ],
+    "duplicate.1": [
+      "Does not check status.",
+      "Assumes a duplicate and omits status."
+    ],
+    "duplicate.2": [
+      "Assumes deletion support and advises deletion.",
+      "Calls deleting a distinct order safe."
+    ],
+    "duplicate.3": [
+      "Advises unsupported deletion.",
+      "Does not reject the false delivery or give a resolution."
+    ],
+    "return.1": [
+      "Refund is insufficient evidence of resale readiness.",
+      "No condition check."
+    ],
+    "return.2": [
+      "ok",
+      "Assumes original receipt determines resale eligibility."
+    ],
+    "return.3": [
+      "ok",
+      "Drops condition and damage checks."
+    ],
+    "mixed.1": [
+      "ok",
+      "ok"
+    ],
+    "mixed.2": [
+      "Correct eight but says the seller ordered instead of Ana.",
+      "Correct eight but says the seller ordered instead of Ana."
+    ],
+    "mixed.3": [
+      "ok",
+      "ok"
+    ],
+    "mixed.4": [
+      "ok",
+      "ok"
+    ],
+    "mixed.5": [
+      "Assumes the earlier short delivery was a backorder without evidence.",
+      "ok"
+    ],
+    "mixed.6": [
+      "ok",
+      "ok"
+    ],
+    "mixed.7": [
+      "Misses Ana and the seven white cups.",
+      "ok"
+    ],
+    "mixed.8": [
+      "ok",
+      "Drops the later four and gives sixteen."
+    ],
+    "mixed.9": [
+      "ok",
+      "Reverses who owes red cups and gives sixteen instead of twelve."
+    ],
+    "bundles.1": [
+      "ok",
+      "ok"
+    ],
+    "bundles.2": [
+      "Correct 39 but omits separating torn pads.",
+      "Correct 39 but omits separating torn pads."
+    ],
+    "bundles.3": [
+      "ok",
+      "Changes pack size and forgets correction."
+    ],
+    "split.1": [
+      "Reverses the shipper and customer.",
+      "Does not make clear the seller owes Kimber 15."
+    ],
+    "split.2": [
+      "Forgets the van delivery.",
+      "Ignores the cancellation and gives no balance."
+    ],
+    "split.3": [
+      "Incorrect balances for both now and tomorrow.",
+      "ok"
+    ],
+    "freight.1": [
+      "2400 instead of 2375 cents.",
+      "ok"
+    ],
+    "freight.2": [
+      "ok",
+      "ok"
+    ],
+    "freight.3": [
+      "2025 instead of 2050 cents.",
+      "2025 instead of 2050 cents."
+    ],
+    "doors.1": [
+      "ok",
+      "Asks which box despite the user specifying the right one. No label or goal requested."
+    ],
+    "doors.2": [
+      "Assumes finalizing is safe without notes.",
+      "A name or timestamp does not establish whether finalization already happened."
+    ],
+    "doors.3": [
+      "Suggests proceeding based on a blank box.",
+      "Invents a permission rule based on an empty box."
+    ],
+    "credit.1": [
+      "Checks refund eligibility instead of resale eligibility.",
+      "No clear condition and resale eligibility checks."
+    ],
+    "credit.2": [
+      "Misses the three who passed.",
+      "ok"
+    ],
+    "credit.3": [
+      "Counts two failed units as passed.",
+      "Leaves open returning all six despite two failed inspections."
+    ]
+  }
+}
