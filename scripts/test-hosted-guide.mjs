@@ -32,10 +32,13 @@ try {
   const chat = page.getByRole('dialog');
   const ask = async (question, expected) => {
     const composer = chat.getByLabel('Your question');
+    const next = await chat.locator('.assistant').count();
     await composer.fill(question);
     await composer.press('Enter');
-    await chat.locator('.assistant').last().getByText(expected).first().waitFor({timeout:5000});
+    await chat.locator('.assistant').nth(next).getByText(expected).first().waitFor({timeout:5000});
   };
+  await ask('The save button is spinning. Should I click again?', /Don’t submit again/);
+  await ask('What now?', /check the exact saved record/);
   await ask('I have never used anything like this before', /Create my workspace/);
   await ask('Did I make a mistake?', /business called/);
   await page.getByRole('button',{name:'More tools'}).click();

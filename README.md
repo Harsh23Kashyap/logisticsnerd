@@ -31,6 +31,8 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-purchasing-dev.txt
 ```
 
+The [Ministral testing release](https://github.com/somadisingh/logisticsnerd/releases/tag/ministral-3-8b-2512-q4-k-m-v1) includes the exact Ollama weights, checksum verification, installation instructions and license.
+
 On a Mac with the [local model cache](scripts/run-local-guide.sh), run `npm run dev:guide`. This starts local Ollama, the API and Vite. Open [LogisticsNerd](http://127.0.0.1:5173/) and stop them together with Ctrl+C. The launcher uses the configured database. It does not migrate, seed, download weights or change database settings.
 
 Without the model, [start the API and Vite separately](docs/purchasing/setup.md#local-runtime). Built-in help remains available. To use a separately managed local Ollama, set `LOGISTICS_GUIDE_OLLAMA_PORT` to its port before starting Vite. The selector expects `ministral-3:8b-instruct-2512-q4_K_M`. Vite development and preview support local inference and record checks. Hosted pages run built-in help and the topic library inside the browser. Hosted chat has no access to Ministral, the saved receipt lookup or the record review tools. [Hosted installations](documentation/hosting-standalone.md) require an owner password.

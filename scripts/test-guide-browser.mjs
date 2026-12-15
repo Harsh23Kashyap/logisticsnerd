@@ -145,6 +145,8 @@ try {
   await page.goto(origin);
   await button('Ask LogisticsNerd').click();
   await page.locator('#setup-form').waitFor();
+  await ask('Save is still pending. Should I press it again?', /Don’t submit again/);
+  await ask('What next?', /check the exact saved record/);
   await ask('How do I enter my first order?', /Create my workspace/);
   await ask('I have no idea where to start', /one step at a time/);
   assert.equal(await chat.getByLabel('Guide detail').isVisible(), false);

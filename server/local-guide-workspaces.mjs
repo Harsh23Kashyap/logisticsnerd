@@ -130,8 +130,9 @@ export function workspaceReply(page, question, help, articles, pickedArticle, fo
   const firstOrder = workflow === 'business' && (customerRequest(text) || mentions(text, ['first order', 'first sale', 'enter an order', 'got an order', 'place an order', 'new order']));
   const newSale = firstOrder && !mentions(text, ['first order', 'first sale']);
   const next = firstOrder || (workflow === 'shipping' && sendGoods(text)) || help?.focus === workflow || ((help?.active === workflow || !help?.active) && asksNext(text));
-  const matches = pickedArticle ? Object.keys(guides[workflow]).filter(stage => guides[workflow][stage][0] === pickedArticle) : [];
-  const source = matches.includes(form.stage) ? form.stage : matches.length === 1 && matches[0] !== 'choose' ? matches[0] : undefined;
+  // A topic match cannot establish a milestone. Split planning is available at any stage.
+  const source = pickedArticle === guides[workflow][form.stage][0] ? form.stage
+    : workflow === 'shipping' && pickedArticle === 'shipping.split-and-carriers' ? 'split' : undefined;
   let stage = fromQuestion ?? (next || errors ? form.stage : source);
   if (stage && workflow === 'business') {
     if (newSale && ['purchasing', 'reserved', 'partial', 'shipped', 'delivered', 'multiple'].includes(form.stage)) stage = 'order';

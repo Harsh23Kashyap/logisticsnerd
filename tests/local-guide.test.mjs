@@ -84,6 +84,81 @@ describe('local Ministral guide', () => {
     expect(payload.messages[1]).toEqual(prompt.messages[0]);
   });
 
+  it('limits review capabilities to this page and reserves navigation for the app', async () => {
+    for (const [page, expected] of [
+      ['/', []], ['/purchasing.html', ['purchasing.allocate']],
+      ['/shipments.html', ['shipping.create-draft', 'shipping.dispatch']],
+    ]) {
+      const model = generate(reply);
+      await request(localGuideMiddleware(local, model), {body:{page, messages:[{role:'user',content:'Which topic should I read?'}]}});
+      const payload = JSON.parse(model.mock.calls[0][1].body);
+      const {capabilities} = JSON.parse(payload.messages[0].content.split('\n').at(-1));
+      expect(capabilities.requiresConfirmation).toEqual(expected);
+      expect(capabilities.unavailable).toContain('save results');
+      expect(payload.format.properties.form.enum).toEqual(['']);
+      expect(payload.format.properties.workspace.enum).toEqual(['']);
+    }
+  });
+
+  it.each([
+    {...reply, guideId:'workspace.choose-surface', workspace:'/shipments.html'},
+    {...reply, guideId:'workspace.choose-surface', form:'refund'},
+    {...reply, form:'invented'},
+    {...reply, answer:'PO 987 for Ada saved. Shipment delivered. 47 in stock. Payment due today.'},
+    {...reply, guideId:'shipping.dispatch'},
+    {...reply, guideId:'shipping.create-draft'},
+  ])('rejects invented claims and unrelated actions %#', async output => {
+    const {result} = await request(localGuideMiddleware(local, generate(output)), {
+      body:{...prompt, page:'/shipments.html'},
+    });
+    expect(result).toMatchObject({checked:false, steps:[], workspace:null, sources:[]});
+    expect(result.answer).not.toMatch(/Ada|987|47|Payment|delivered|dispatch/i);
+  });
+
+  it.each([
+    'I clicked Save and it is still pending.',
+    'Did I already submit the order?',
+    'I clicked Save but nothing happened.',
+    'The dispatch request timed out. Can I send it again?',
+    'I got no confirmation. What next?',
+  ])('protects an uncertain operation and its follow-up before inference or record checks %#', async content => {
+    const model = generate({...reply, guideId:'shipping.dispatch'});
+    const records = vi.fn();
+    const handler = localGuideMiddleware(localWithRecords, model, records);
+    const messages = [{role:'user',content}];
+    const body = {page:dispatch.page, recordSelection:dispatch.recordSelection, messages};
+    const {result} = await request(handler, {body});
+    expect(result).toMatchObject({checked:false, steps:[], answer:expect.stringContaining('Don’t submit again')});
+    expect(result.orderSnapshot).toBeUndefined();
+    messages.push({role:'assistant',content:result.answer},{role:'user',content:'What next?'});
+    expect((await request(handler, {body})).result.answer).toContain('check the exact saved record');
+    messages.at(-1).content = 'What is a backorder?';
+    expect((await request(handler, {body})).result.answer).toContain('still owe');
+    expect(model).not.toHaveBeenCalled();
+    expect(records).not.toHaveBeenCalled();
+  });
+
+  it('cannot infer an empty order list from the selected guide', async () => {
+    const model = generate({...reply, guideId:'business.submit-order'});
+    const {result} = await request(localGuideMiddleware(local, model), {body:{
+      page:'/shipments.html', messages:[{role:'user',content:'Which topic should I read?'}],
+      help:{forms:[{workflow:'shipping', stage:'dispatch'}]},
+    }});
+    expect(model).toHaveBeenCalledOnce();
+    expect(result.answer).not.toContain('No customer orders');
+    expect(result.workspace?.href).toBe('/business.html');
+  });
+
+  it.each(['What are our payment terms?', 'Do I have permission to approve this PO?'])(
+    'does not infer private policy or authority from a topic %#', async content => {
+      const model = generate({...reply,guideId:'purchasing.approve'});
+      const {result} = await request(localGuideMiddleware(local, model), {body:{
+        page:'/purchasing.html', messages:[{role:'user',content}],
+      }});
+      expect(result.answer).toContain('can’t verify');
+      expect(model).not.toHaveBeenCalled();
+    });
+
   it('keeps the preview off by default and refuses cross-origin calls', async () => {
     const transport = generate(reply);
     expect(await request(localGuideMiddleware(() => ({}), transport), {method: 'GET'}))

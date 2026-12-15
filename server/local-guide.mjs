@@ -1,3 +1,4 @@
+import { safeReply } from './guide-safety.mjs';
 import { memoryScope, memoryStore } from './guide-memory.mjs';
 import { orderContext, orderMemory, receiptConflict } from './order-memory.mjs';
 import { builtInAnswer } from './guide-answers.mjs';
@@ -5,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { readBody } from './production-gateway.mjs';
 import { createActionReviews, guideAction } from './local-guide-actions.mjs';
 import {
-  clarification, formSnapshot, groundModelReply, guideFormat, selectGuides, workspaces,
+  capabilities, clarification, formSnapshot, groundModelReply, guideFormat, selectGuides, workspaces,
 } from './local-guide-grounding.mjs';
 import { suggestedLesson, topics } from './logistics-library.mjs';
 import { conflictsWithSelection, recordRequirements, guideRecordKind, readGuideRecords, sameGuideRecords, staleRecords, verifyRecordSelection } from './local-guide-records.mjs';
@@ -98,6 +99,8 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       const { articles } = corpus;
       const { scope, label } = workspaces[page];
       const answer = picked => builtInAnswer(page, messages, help, articles, formsOnScreen, picked);
+      const safety = !action && safeReply(page, messages, help, articles);
+      if (safety) return respond(res, 200, safety);
       const quick = !action && answer();
       if (quick?.checkedLabel === 'Logistics basics') return respond(res, 200, quick);
       const persistent = !action && body.memoryScope !== undefined;
@@ -181,7 +184,6 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
         screen: label, guides: guides.map(({id, title}) => [id, title]),
         forms: formsOnScreen.filter(form => form.id === help?.activeForm || formsOnScreen.length === 1)
           .map(({id, fields}) => ({id, fields: fields.slice(0, 8)})),
-        selection: records?.kind,
         workflow: help?.active && ['business', 'purchasing', 'receiving', 'shipping'].includes(help.active) ? help.active : undefined,
       };
       // Only ambiguous follow-ups need the last exchange. Otherwise an earlier
@@ -196,11 +198,11 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
           method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.any([disconnected.signal, AbortSignal.timeout(30_000)]),
           body: JSON.stringify({
-            model, stream: false, think: false, keep_alive: '5m', format: guideFormat(guides, scope, formsOnScreen),
+            model, stream: false, think: false, keep_alive: '5m', format: guideFormat(guides),
             options: { temperature: 0, seed: 41, num_ctx: 8192, num_predict: 96 },
             messages: [{ role: 'system', content: (studying
               ? 'Select the logistics concept that directly answers the question. Use explain and its exact ID. For unrelated, ambiguous or unsupported questions use clarify with empty ID. Leave workspace and form empty.'
-              : instruction) + '\n' + JSON.stringify(context) }, ...recent],
+              : instruction) + '\n' + JSON.stringify({ capabilities: capabilities(page, studying, records), ...context }) }, ...recent],
           }),
         });
         if (!response.ok) return fallback();
@@ -210,7 +212,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
         result = JSON.parse(reply.message.content);
       } catch { return fallback(); }
       if (records && !sameGuideRecords(records, (await readRecords()).records)) return recordReply(staleRecords);
-      const rendered = groundModelReply(result, guides, formsOnScreen, page, scope, records);
+      const rendered = groundModelReply(result, guides, formsOnScreen, page, scope, records, question);
       const contextual = rendered.checked && result.mode === 'guide' && !rendered.workspace
         ? answer(rendered.sources[0]?.id) : null;
       const related = result?.mode === 'clarify' ? suggestion : null;

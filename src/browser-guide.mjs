@@ -1,3 +1,4 @@
+import { safeReply } from '../server/guide-safety.mjs';
 import { suggestedLesson } from '../server/logistics-library.mjs';
 import knowledge from '../docs/standalone/local-ai/knowledge.3.json' with {type:'json'};
 import { builtInAnswer } from '../server/guide-answers.mjs';
@@ -11,6 +12,8 @@ const instructions = {
   'shipping.split-and-carriers': 'Check that the customer accepts separate deliveries. For each shipment, use a separate draft. Stay within **Available to plan**. Leave the rest open until you have stock.',
 };
 export function browserAnswer(page, messages, help, forms) {
+  const safety = safeReply(page, messages, help, knowledge.articles);
+  if (safety) return safety;
   const reply = builtInAnswer(page, messages, help, knowledge.articles, formSnapshot(forms));
   if (!reply) return suggestedLesson(messages.at(-1).content, help?.depth === 'concise') ?? {...clarification, generationMs:null};
   if (reply.traceReceipt) return {...reply, answer:'For a new receipt, check the PO number beside **Approved PO line** in Purchasing. I can’t verify a saved receipt in this browser. Check the original delivery document before continuing.'};
