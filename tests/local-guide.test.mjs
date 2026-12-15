@@ -84,6 +84,39 @@ describe('local Ministral guide', () => {
     expect(payload.messages[1]).toEqual(prompt.messages[0]);
   });
 
+  it('uses the same grounded selector contract and rejects responses from a different backend', async () => {
+    const mlx = 'mlx-community/Ministral-3-8B-Instruct-2512-4bit';
+    const config = () => ({...local(), LOGISTICS_GUIDE_BACKEND:'mlx'});
+    const transport = generate(reply);
+    await request(localGuideMiddleware(local, transport));
+    const baseline = JSON.parse(transport.mock.calls[0][1].body);
+    const wrong = await request(localGuideMiddleware(config, transport));
+    expect(wrong.result.checked).toBe(false);
+    expect(JSON.parse(transport.mock.calls[1][1].body)).toEqual({...baseline, model:mlx});
+    transport.mockResolvedValueOnce(Response.json({
+      model:mlx, done_reason:'stop', message:{content:JSON.stringify(reply)},
+    }));
+    const {result} = await request(localGuideMiddleware(config, transport));
+    expect(result.steps).toEqual(article('purchasing.progress').steps);
+    const disabled = await request(localGuideMiddleware(() => ({...local(), LOGISTICS_GUIDE_BACKEND:'unknown'}), transport));
+    expect(disabled.status).toBe(503);
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps split instructions available when the selector chooses explanation mode', async () => {
+    const model = generate({...reply, mode:'explain', guideId:'shipping.split-and-carriers'});
+    const handler = localGuideMiddleware(local, model);
+    const ask = content => request(handler, {body:{
+      page:'/shipments.html', messages:[{role:'user',content}],
+      help:{forms:[{workflow:'shipping',stage:'delivered'}]},
+    }});
+    const {result} = await ask('How can we mail part now and part next week?');
+    expect(result.answer).toContain('Plan a split shipment');
+    expect(result.answer).toContain('already delivered');
+    expect((await ask('Tell me about multiple couriers')).result.answer).toBe(article('shipping.split-and-carriers').summary);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+
   it('limits review capabilities to this page and reserves navigation for the app', async () => {
     for (const [page, expected] of [
       ['/', []], ['/purchasing.html', ['purchasing.allocate']],

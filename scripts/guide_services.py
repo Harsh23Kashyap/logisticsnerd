@@ -1,6 +1,7 @@
 """Start local services and stop them together when the workspace closes."""
 from contextlib import ExitStack, contextmanager
 import os
+import platform
 from pathlib import Path
 import signal
 import socket
@@ -45,12 +46,12 @@ def workspace(env, port, model=None):
             process_env = env if command[0] != 'bash' else {
                 key: value for key, value in env.items()
                 if key in ('PATH', 'HOME', 'TMPDIR', 'LOGISTICS_GUIDE_OLLAMA_PORT',
-                           'LOGISTICS_BENCH_OLLAMA', 'LOGISTICS_BENCH_MODELS')
+                           'LOGISTICS_GUIDE_BACKEND', 'LOGISTICS_BENCH_OLLAMA', 'LOGISTICS_BENCH_MODELS')
             }
             child = subprocess.Popen(command, env=process_env)
             children.append(child)
             stack.callback(stop, child)
-            for _ in range(100):
+            for _ in range(300 if command[0] == 'bash' else 100):
                 sleep(0.1)
                 if child.poll() is not None:
                     raise RuntimeError('A local service could not start. Check the output above.')
@@ -62,6 +63,21 @@ def workspace(env, port, model=None):
             else:
                 raise RuntimeError(f'A local service did not become ready at {check}')
         yield children
+
+
+def configure_backend(env, config):
+    backend = env.get('LOGISTICS_GUIDE_BACKEND') or config.get('LOGISTICS_GUIDE_BACKEND')
+    if not backend:
+        cache = Path('.local-planning/local-ai')
+        available = (platform.system() == 'Darwin' and platform.machine() == 'arm64'
+                     and (cache / 'gemma-qlora/venv/bin/python').is_file()
+                     and (cache / 'ministral-qlora/model/tokenizer_config.json').is_file()
+                     and len(list((cache / 'ministral-qlora/model').glob('model*.safetensors'))) == 2)
+        backend = 'mlx' if available else 'ollama'
+    if backend not in ('mlx', 'ollama'):
+        raise SystemExit('Set LOGISTICS_GUIDE_BACKEND to mlx or ollama.')
+    env['LOGISTICS_GUIDE_BACKEND'] = backend
+    print(f'Starting local guide with {backend}', flush=True)
 
 
 def main():
@@ -81,6 +97,7 @@ def main():
         raise SystemExit('Set a numeric LOGISTICS_GUIDE_OLLAMA_PORT.') from exc
     if not 1024 <= model <= 65535 or model in (8001, 5173):
         raise SystemExit('Choose a separate model port between 1024 and 65535.')
+    configure_backend(env, config)
     env['LOGISTICS_GUIDE_OLLAMA_PORT'] = str(model)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:

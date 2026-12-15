@@ -12,7 +12,7 @@ import { suggestedLesson, topics } from './logistics-library.mjs';
 import { conflictsWithSelection, recordRequirements, guideRecordKind, readGuideRecords, sameGuideRecords, staleRecords, verifyRecordSelection } from './local-guide-records.mjs';
 
 const route = '/internal/local-guide';
-const model = 'ministral-3:8b-instruct-2512-q4_K_M';
+const models = { ollama: 'ministral-3:8b-instruct-2512-q4_K_M', mlx: 'mlx-community/Ministral-3-8B-Instruct-2512-4bit' };
 const instruction = 'Select one LogisticsNerd topic for the latest user question. Choose guide for instructions, explain for a definition, or clarify with an empty guideId for ambiguous, unrelated or unsupported requests. Never infer live records. Only choose a topic that directly answers the question. A page name alone is insufficient. If several meanings are possible, clarify. Leave workspace and form empty. No prose.';
 let guidebook;
 
@@ -55,7 +55,8 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
     }
     const env = getEnv();
     const port = Number(env.LOGISTICS_GUIDE_OLLAMA_PORT);
-    const useModel = Number.isInteger(port) && port > 0 && port <= 65535;
+    const model = models[env.LOGISTICS_GUIDE_BACKEND || 'ollama'];
+    const useModel = typeof model === 'string' && Number.isInteger(port) && port > 0 && port <= 65535;
     const enabled = useModel || env.LOGISTICS_GUIDE_BUILTIN === 'true';
     const identity = enabled ? memoryScope(env) : undefined;
     if (req.method === 'GET') return respond(res, 200, { enabled, memoryScope: identity });
@@ -213,7 +214,9 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       } catch { return fallback(); }
       if (records && !sameGuideRecords(records, (await readRecords()).records)) return recordReply(staleRecords);
       const rendered = groundModelReply(result, guides, formsOnScreen, page, scope, records, question);
-      const contextual = rendered.checked && result.mode === 'guide' && !rendered.workspace
+      // Split planning is available at every shipping stage, including after delivery.
+      const planSplit = rendered.sources[0]?.id === 'shipping.split-and-carriers' && /\bhow (?:do|can|should) (?:i|we)\b/i.test(question);
+      const contextual = rendered.checked && (result.mode === 'guide' || planSplit) && !rendered.workspace
         ? answer(rendered.sources[0]?.id) : null;
       const related = result?.mode === 'clarify' ? suggestion : null;
       return finish(related ?? contextual ?? rendered, elapsed);

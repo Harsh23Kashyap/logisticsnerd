@@ -355,6 +355,10 @@ This is particularly important because the latest adapter recommended clicking S
 
 **Objective — Prevent confident misinformation from becoming an operational mistake.**
 
+### Phase 3.1 — Stock MLX integration
+
+Run stock 4-bit MLX on Apple Silicon with the same app questions, selector schema, generation limits and Phase 3 checks as Ollama. Keep Ollama available as a fallback. Compare correctness and latency in the browser before changing the default. Keep the experimental conversation adapter separate from the stock selector.
+
 ### Phase 4 — Deterministic arithmetic and logistics validation
 
 **Priority — P0**

@@ -22,12 +22,14 @@ const today = new Date().toISOString().slice(0, 10);
 const later = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 
 async function ask(input, expected) {
+  const start = performance.now();
   const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/internal/local-guide'), {timeout: 35000});
   await question.fill(input);
   await question.press('Enter');
   const result = await response;
   assert(result.ok());
   const reply = await result.json();
+  if (reply.generationMs) console.log('Selector round trip (ms)', Math.round(performance.now() - start));
   await chat.locator('.shipping-chat-wait').waitFor({state:'detached', timeout: 35000});
   const text = await messages.last().innerText();
   console.log(input, '→', text.replaceAll('\n', ' ').slice(0, 115));

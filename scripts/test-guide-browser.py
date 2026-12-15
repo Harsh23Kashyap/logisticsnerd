@@ -13,7 +13,7 @@ import fasteners
 import pgserver
 from pgserver.postgres_server import PostgresServer
 
-from guide_services import workspace
+from guide_services import configure_backend, workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -39,7 +39,12 @@ def main():
                    LOGISTICS_ACTOR_REF='tester', LOGISTICS_BUSINESS_KEY='guide-test',
                    LOGISTICS_GUIDE_OLLAMA_PORT=os.environ.get('LOGISTICS_GUIDE_OLLAMA_PORT', ''),
                    LOGISTICS_GUIDE_BUILTIN='true')
-        children = stack.enter_context(workspace(env, 5187))
+        model = None
+        if '--with-model' in sys.argv:
+            configure_backend(env, {})
+            model = int(env['LOGISTICS_GUIDE_OLLAMA_PORT'] or 11439)
+            env['LOGISTICS_GUIDE_OLLAMA_PORT'] = str(model)
+        children = stack.enter_context(workspace(env, 5187, model))
         # Verify the direct and proxied API both use the disposable workspace.
         with urlopen(Request('http://127.0.0.1:8001/api/business/catalog',
                              headers={'Authorization': 'Bearer ' + token}), timeout=3):

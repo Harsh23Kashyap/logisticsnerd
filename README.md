@@ -31,11 +31,23 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-purchasing-dev.txt
 ```
 
-The [Ministral testing release](https://github.com/somadisingh/logisticsnerd/releases/tag/ministral-3-8b-2512-q4-k-m-v1) includes the exact Ollama weights, checksum verification, installation instructions and license.
+On a configured Mac, run `npm run dev:guide`. The launcher prefers stock MLX on Apple Silicon when its environment and weights are present. Otherwise it starts Ollama. The startup log names the backend. Open [LogisticsNerd](http://127.0.0.1:5173/) and stop the local model, API and Vite together with Ctrl+C. The launcher uses your configured database. It does not migrate, seed or download weights.
 
-On a Mac with the [local model cache](scripts/run-local-guide.sh), run `npm run dev:guide`. This starts local Ollama, the API and Vite. Open [LogisticsNerd](http://127.0.0.1:5173/) and stop them together with Ctrl+C. The launcher uses the configured database. It does not migrate, seed, download weights or change database settings.
+#### Model setup
 
-Without the model, [start the API and Vite separately](docs/purchasing/setup.md#local-runtime). Built-in help remains available. To use a separately managed local Ollama, set `LOGISTICS_GUIDE_OLLAMA_PORT` to its port before starting Vite. The selector expects `ministral-3:8b-instruct-2512-q4_K_M`. Vite development and preview support local inference and record checks. Hosted pages run built-in help and the topic library inside the browser. Hosted chat has no access to Ministral, the saved receipt lookup or the record review tools. [Hosted installations](documentation/hosting-standalone.md) require an owner password.
+For stock MLX, use Python 3.12 on Apple Silicon. The following commands prepare the shared MLX environment and download approximately 5.6 GB from the pinned MLX Community revision. Skip installation if the environment is already provisioned.
+
+```sh
+venv=.local-planning/local-ai/gemma-qlora/venv
+python3.12 -m venv "$venv"
+"$venv/bin/python" -m pip install mlx==0.32.5 mlx-lm==0.32.2 transformers==5.26.0 llguidance==1.9.1
+"$venv/bin/python" scripts/prepare_guide_mlx.py
+LOGISTICS_GUIDE_BACKEND=mlx npm run dev:guide
+```
+
+Use `LOGISTICS_GUIDE_BACKEND=ollama npm run dev:guide` to force the [Ollama fallback](scripts/run-local-guide.sh). The [Ollama release](https://github.com/somadisingh/logisticsnerd/releases/tag/ministral-3-8b-2512-q4-k-m-v1) includes weights and installation instructions. The separate [experimental MLX adapter](https://github.com/somadisingh/logisticsnerd/releases/tag/ministral-3-8b-2512-mlx-lora-v1) is for offline evaluation only. The app never loads it.
+
+Without the model, [start the API and Vite separately](docs/purchasing/setup.md#local-runtime). Built-in help remains available. To use a separately managed local Ollama, set `LOGISTICS_GUIDE_OLLAMA_PORT` to its port before starting Vite. The Ollama selector expects `ministral-3:8b-instruct-2512-q4_K_M`. Vite development and preview support local inference and record checks. Hosted pages run built-in help and the topic library inside the browser. Hosted chat has no access to Ministral, the saved receipt lookup or the record review tools. [Hosted installations](documentation/hosting-standalone.md) require an owner password.
 
 ## Verify a change
 
@@ -52,6 +64,6 @@ npm run test:guide
 npm run test:guide:hosted
 ```
 
-The browser test needs free ports 8001 and 5187. The hosted browser test also uses 5188. It creates a disposable database, enters an order in Chromium and follows it through delivery. For additional language checks, start `bash scripts/run-local-guide.sh` separately and run `LOGISTICS_GUIDE_OLLAMA_PORT=11438 npm run test:guide`.
+The browser test needs free ports 8001 and 5187. The hosted browser test also uses 5188. It creates a disposable database, enters an order in Chromium and follows it through delivery. For the 24 live selector checks, run `npm run test:guide -- --with-model` with port 11439 free. Set `LOGISTICS_GUIDE_BACKEND=mlx` or `LOGISTICS_GUIDE_BACKEND=ollama` to compare the same questions on each runtime.
 
 See [Business records](docs/purchasing/business-workspace.md), [Purchasing](docs/purchasing/setup.md), [Shipping](docs/purchasing/shipping-workspace.md), the [knowledge audit](docs/standalone/results/logistics-library-2026-12-12.md), the [LocalAI review](docs/standalone/results/local-guide-2026-12-12.md) and [experiment reproducibility notes](docs/standalone/local-ai/README.md). Earlier sample workflows, supplier comparisons and parcel experiments are historical fixtures. Their pages and APIs have been retired.

@@ -4,6 +4,13 @@ set -euo pipefail
 
 repo="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 cache="$repo/.local-planning/local-ai"
+profile='(version 1) (allow default) (deny network-outbound) (allow network-outbound (remote ip "localhost:*"))'
+if [[ "${LOGISTICS_GUIDE_BACKEND:-ollama}" == mlx ]]; then
+  export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+  export PYTHONPATH="$cache/ministral-qlora/decoder"
+  export LOGISTICS_GUIDE_OLLAMA_PORT="${LOGISTICS_GUIDE_OLLAMA_PORT:-11438}"
+  exec /usr/bin/sandbox-exec -p "$profile" "$cache/gemma-qlora/venv/bin/python" "$repo/scripts/guide_mlx.py"
+fi
 runtime="${LOGISTICS_BENCH_OLLAMA:-$cache/runtime-0.40.21/ollama}"
 port="${LOGISTICS_GUIDE_OLLAMA_PORT:-11438}"
 export OLLAMA_HOST="127.0.0.1:$port"
@@ -16,5 +23,4 @@ if [[ ! -x "$runtime" || ! -f "$manifest" ]]; then
   echo 'The local Ollama runtime or Ministral weights are missing. Use the provisioned LogisticsNerd model cache.' >&2
   exit 1
 fi
-profile='(version 1) (allow default) (deny network-outbound) (allow network-outbound (remote ip "localhost:*"))'
 exec /usr/bin/sandbox-exec -p "$profile" "$runtime" serve
