@@ -74,22 +74,26 @@ def verify():
     return splits['development']
 
 
-def run(groups, output):
+def load_stock(config):
     import os
     from importlib.metadata import version
     import mlx.core as mx
     from mlx_lm import load
 
-    config = lines(STOCK)[0]
     if os.getenv('HF_HUB_OFFLINE') != '1' or version('mlx-lm') != config['mlx_lm']:
         raise RuntimeError('Use the pinned offline environment')
     for name, digest in (config['weights'] | config['tokenizer']).items():
         if lab.sha(lab.MODEL / name) != digest:
             raise ValueError(f'Changed model file: {name}')
+    mx.random.seed(config['seed'])
+    return load(str(lab.MODEL), tokenizer_config={'trust_remote_code': False, 'local_files_only': True})
+
+
+def run(groups, output):
+    config = lines(STOCK)[0]
+    model, tokenizer = load_stock(config)
     questions = {category: {key: [(q, None) for q, *_ in turns] for key, turns in cases.items()}
                  for category, cases in groups.items()}
-    mx.random.seed(config['seed'])
-    model, tokenizer = load(str(lab.MODEL), tokenizer_config={'trust_remote_code': False, 'local_files_only': True})
     meta = {k: config[k] for k in ('weights', 'tokenizer', 'model', 'revision', 'seed', 'mlx_lm', 'adapter')}
     lab.evaluate(model, tokenizer, (lab.CASES / 'coach.txt').read_text().strip(), output,
                  dict(meta, dataset=lab.sha(DATA)), questions)
