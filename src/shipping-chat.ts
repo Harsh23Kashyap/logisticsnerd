@@ -4,7 +4,7 @@ import { asksForCheck, guideText } from './domain/guide-language';
 import { topics } from '../server/logistics-library.mjs';
 import { escapeHtml } from './escape-html';
 import { brandMark, icon } from './icons';
-import { browserOnly, askGuide, currentGuideActions, currentPage, historyLimit, pastTurn, formFieldIssue, guideDetail, guideEnabled, guideHistory, keepGuideDetail, keepGuideHistory, reviewGuideAction,
+import { browserOnly, askGuide, clearOrderMemory, persistentGuide, currentGuideActions, currentPage, historyLimit, pastTurn, formFieldIssue, guideDetail, guideEnabled, guideHistory, keepGuideDetail, keepGuideHistory, reviewGuideAction,
   type FormFieldIssue, type FormHelpControl, type FormHelpRequest, type GuideTurn, type RecordControls } from './local-guide-chat';
 import { confirmSplit, prepareSplit, readShippingSnapshot, splitGuides, splitInstructions,
   type Reservation, type ShippingSnapshot, type SplitReview } from './shipping-guidance';
@@ -95,6 +95,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
         <select class="shipping-chat-library" aria-label="Browse logistics topics" data-library>
           <option value="">Browse logistics topics…</option>
         </select>
+        <p class="shipping-chat-note" data-memory hidden>Order facts stay in this browser across sessions. Clear chat to forget them.</p>
         <details class="shipping-chat-clear">
           <summary>Clear conversation</summary>
           <p>This removes the chat and unsent question from this tab. Your business records stay saved.</p>
@@ -178,7 +179,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     toggle.textContent = open ? 'Hide tools' : 'More tools';
     if (open) {
       tools.scrollTop = 0;
-      confirmClear.hidden = !messages.hasChildNodes() && !question.value;
+      confirmClear.hidden = !persistentGuide() && !messages.hasChildNodes() && !question.value;
     }
     updateView();
   }
@@ -634,6 +635,12 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     send.disabled = true;
   }
   clear.addEventListener('click', () => {
+    try { clearOrderMemory(); }
+    catch {
+      alert.textContent = 'Could not erase saved orders. Check this site’s browser storage.';
+      alert.hidden = false;
+      return;
+    }
     clearConversation();
     panel.focus({preventScroll:true});
   });
@@ -724,6 +731,11 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
     if (!await guideEnabled(controller.signal) || controller.signal.aborted) return;
     host.hidden = false;
     form.hidden = false;
+    if (persistentGuide()) {
+      host.querySelector<HTMLElement>('[data-memory]')!.hidden = false;
+      confirmClear.querySelector('p')!.textContent =
+        'Remove this tab’s chat and draft and all remembered orders for this local workspace in this browser. Business records stay saved.';
+    }
     if (detail) detail.value = guideDetail();
     updateView();
     updateMilestone();
@@ -749,7 +761,7 @@ export function mountShippingChat(host: HTMLElement, getOrderRef?: () => string,
   });
   question.addEventListener('input', () => {
     send.disabled = Boolean(generation) || !question.value.trim();
-    if (!tools.hidden) confirmClear.hidden = !messages.hasChildNodes() && !question.value;
+    if (!tools.hidden) confirmClear.hidden = !persistentGuide() && !messages.hasChildNodes() && !question.value;
   });
   question.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {

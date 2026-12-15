@@ -1,3 +1,4 @@
+import { memoryScope, memoryStore } from './guide-memory.mjs';
 import { orderContext, orderMemory, receiptConflict } from './order-memory.mjs';
 import { builtInAnswer } from './guide-answers.mjs';
 import { readFile } from 'node:fs/promises';
@@ -55,7 +56,8 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
     const port = Number(env.LOGISTICS_GUIDE_OLLAMA_PORT);
     const useModel = Number.isInteger(port) && port > 0 && port <= 65535;
     const enabled = useModel || env.LOGISTICS_GUIDE_BUILTIN === 'true';
-    if (req.method === 'GET') return respond(res, 200, { enabled });
+    const identity = enabled ? memoryScope(env) : undefined;
+    if (req.method === 'GET') return respond(res, 200, { enabled, memoryScope: identity });
     if (req.method !== 'POST') return respond(res, 405, { error: 'Use the chat composer.' });
     if (!enabled) return respond(res, 503, { error: 'Ministral is disabled in this local workspace.' });
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
@@ -98,9 +100,23 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       const answer = picked => builtInAnswer(page, messages, help, articles, formsOnScreen, picked);
       const quick = !action && answer();
       if (quick?.checkedLabel === 'Logistics basics') return respond(res, 200, quick);
-      const memory = !action && !help?.focus && orderMemory([
-        ...earlierQuestions, ...messages.filter(m => m.role === 'user').map(m => m.content),
-      ]);
+      const persistent = !action && body.memoryScope !== undefined;
+      if (persistent && (!identity || body.memoryScope !== identity)) {
+        return respond(res, 409, { error: 'The local workspace changed. Reload before continuing.' });
+      }
+      const store = persistent && memoryStore(env, identity, page);
+      let ledger;
+      try { if (store) ledger = store.read(body.orderSnapshot); }
+      catch { return respond(res, 409, { error: 'Order memory could not be restored. Clear chat to start again.' }); }
+      const userTurns = persistent ? [question] : [
+        ...earlierQuestions, ...(messages ?? []).filter(m => m.role === 'user').map(m => m.content),
+      ];
+      const memory = !action && !help?.focus && orderMemory(userTurns, ledger);
+      const remember = store && !recordSelection && !memory?.clarify && (memory?.updated || memory?.recall);
+      const saved = remember ? { orderSnapshot: store.write(ledger) } : {};
+      if (saved.orderSnapshot === null) {
+        return respond(res, 409, { error: 'Order memory is full. Clear chat before starting again.' });
+      }
       const topic = quick?.sources?.[0]?.id;
       const trace = quick?.traceReceipt;
       const needsSelection = (memory?.tasks?.some(t => t.line) && recordSelection?.kind === 'receipt')
@@ -116,7 +132,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       }
       if (!selection && !error && !quick && memory) {
         const answer = memoryAnswer(memory, question);
-        if (answer) return respond(res, 200, { ...clarification, answer, generationMs: null });
+        if (answer) return respond(res, 200, { ...clarification, answer, generationMs: null, ...saved });
       }
 
       function finish(reply, generationMs = null) {
@@ -143,7 +159,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
           const blocker = recordRequirements(id, records);
           if (blocker) return recordReply(blocker);
         }
-        return respond(res, 200, { ...reply, generationMs,
+        return respond(res, 200, { ...reply, generationMs, ...saved,
           ...(selection || error ? { recordBound: true } : {}),
           ...(matching ? { verifiedRecords: records.facts } : {}) });
       }

@@ -605,3 +605,50 @@ describe('local order memory', () => {
     expect(model).not.toHaveBeenCalled();
   });
 });
+
+describe('persistent local order memory', () => {
+  const env = {LOGISTICS_GUIDE_BUILTIN:'true', LOGISTICS_API_TOKEN:'test-key',
+    LOGISTICS_BUSINESS_KEY:'shop', LOGISTICS_ACTOR_REF:'owner',
+    LOGISTICS_DATABASE_URL:'postgresql://postgres:@/postgres?host=/tmp/shop'};
+  const handler = localGuideMiddleware(() => env);
+  const scope = async middleware => (await request(middleware, {method:'GET'})).result.memoryScope;
+  const ask = async (question, orderSnapshot = null, extra = {}) => request(handler, {body:{
+    page:'/', messages:[{role:'user', content:question}], memoryScope:await scope(handler), orderSnapshot, ...extra,
+  }});
+
+  it('restores only structured state and applies each new movement once', async () => {
+    const first = await ask('Ana ordered 13 cups. I sent 5.');
+    const token = first.result.orderSnapshot;
+    expect(token).toBeTruthy();
+    expect(token).not.toContain('Ana');
+    const next = await ask('I sent 2 more.', token, {earlierQuestions:['I sent 2 more.']});
+    expect(next.result.answer).toContain('6 remaining');
+    expect((await ask('Actually three.', next.result.orderSnapshot)).result.answer).toContain('5 remaining');
+    expect((await ask('What if I send 2 more?', token)).result.orderSnapshot).toBeUndefined();
+    expect((await ask('What is a backorder?', token)).result.orderSnapshot).toBeUndefined();
+  });
+
+  it('rejects corrupt, cross-page and stale workspace requests', async () => {
+    const {result} = await ask('Ana ordered 13 cups. I sent 5.');
+    expect((await ask('What do I owe Ana?', 'invalid')).status).toBe(409);
+    expect((await ask('What do I owe Ana?', result.orderSnapshot, {page:'/shipments.html'})).status).toBe(409);
+    for (const change of [{LOGISTICS_ACTOR_REF:'other'}, {LOGISTICS_BUSINESS_KEY:'other'},
+      {LOGISTICS_DATABASE_URL:'postgresql://postgres:@/postgres?host=/tmp/other'}]) {
+      const memoryScope = await scope(localGuideMiddleware(() => ({...env, ...change})));
+      expect(memoryScope).not.toEqual(await scope(handler));
+      expect((await ask('What do I owe Ana?', result.orderSnapshot, {memoryScope})).status).toBe(409);
+    }
+  });
+
+  it('never saves record-bound questions or verified results', async () => {
+    const selection = {kind:'receipt', purchase_line_id:4};
+    const checked = localGuideMiddleware(() => env, vi.fn(), async () => recordsFor(selection, {
+      'Purchase order':19, 'Purchase line':4, 'Ordered quantity':26, 'Received quantity':12,
+    }));
+    const {result} = await request(checked, {body:{page:'/purchasing.html', recordSelection:selection,
+      messages:[{role:'user', content:'PO 19 line 4: ordered 26 cups. Received 11.'}],
+      orderSnapshot:null, memoryScope:await scope(checked)}});
+    expect(result.recordBound).toBe(true);
+    expect(result.orderSnapshot).toBeUndefined();
+  });
+});

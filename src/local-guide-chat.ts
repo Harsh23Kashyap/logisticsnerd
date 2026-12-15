@@ -59,7 +59,17 @@ export interface FormFieldIssue {
 }
 export const browserOnly = Boolean(document.querySelector('script[src="/hosting-session.js"]'));
 const endpoint = '/internal/local-guide';
-const key = 'logisticsnerd.local-guide.v4';
+let memoryScope: string | undefined;
+const historyKey = () => 'logisticsnerd.local-guide.v4' + (memoryScope ? '.' + memoryScope : '');
+const orderKey = (page: string) => 'logisticsnerd.orders.v1.' + memoryScope + page;
+export const persistentGuide = () => Boolean(memoryScope);
+
+export function clearOrderMemory() {
+  if (!memoryScope) return;
+  for (const page of ['/business.html', '/purchasing.html', '/shipments.html']) {
+    localStorage.removeItem(orderKey(page));
+  }
+}
 const detailKey = 'logisticsnerd.local-guide.detail';
 export const currentPage = () => ['/', '/index.html'].includes(location.pathname) ? '/business.html' : location.pathname;
 export type GuideActionId = keyof typeof actionCatalog;
@@ -76,7 +86,19 @@ export async function guideEnabled(signal: AbortSignal) {
         signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
         mode: 'same-origin', redirect: 'error', cache: 'no-store',
       });
-      if (response.status < 500) return response.ok && (await response.json()).enabled === true;
+      if (response.status < 500) {
+        if (!response.ok) return false;
+        const info = await response.json();
+        if (signal.aborted) return false;
+        memoryScope = undefined;
+        if (typeof info.memoryScope === 'string') {
+          try {
+            localStorage.getItem('logisticsnerd.orders.v1');
+            memoryScope = info.memoryScope;
+          } catch { /* Use the existing in-tab history if storage is blocked. */ }
+        }
+        return info.enabled === true;
+      }
     } catch { /* Retry a transient network failure once. */ }
     if (!attempt && !signal.aborted) await new Promise(resolve => setTimeout(resolve, 250));
   }
@@ -98,7 +120,7 @@ export function pastTurn(turn: GuideTurn): GuideTurn {
 
 export function guideHistory(): GuideTurn[] {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key) || '[]');
+    const value = JSON.parse(sessionStorage.getItem(historyKey()) || '[]');
     if (!Array.isArray(value)) return [];
     return value.slice(-historyLimit).filter(turn => typeof turn?.question === 'string'
       && typeof turn.page === 'string' && typeof turn.reply?.answer === 'string'
@@ -110,8 +132,8 @@ export function guideHistory(): GuideTurn[] {
 
 export function keepGuideHistory(turns: GuideTurn[]) {
   try {
-    if (turns.length) sessionStorage.setItem(key, JSON.stringify(turns.slice(-historyLimit).map(pastTurn)));
-    else sessionStorage.removeItem(key);
+    if (turns.length) sessionStorage.setItem(historyKey(), JSON.stringify(turns.slice(-historyLimit).map(pastTurn)));
+    else sessionStorage.removeItem(historyKey());
   } catch { /* Chat still works without browser storage. */ }
 }
 
@@ -172,6 +194,22 @@ export async function askGuide(turns: GuideTurn[], question: string, signal: Abo
     const { browserAnswer } = await import('./browser-guide.mjs');
     return browserAnswer(currentPage(), messages, help, visibleForms());
   }
+  if (memoryScope) {
+    const page = currentPage();
+    const key = orderKey(page);
+    const orderSnapshot = localStorage.getItem(key);
+    const { orderSnapshot: next, ...reply } = await requestGuide({
+      page, messages, forms: visibleForms(), recordSelection, help, memoryScope, orderSnapshot,
+    }, signal);
+    if (next && !signal.aborted && !recordSelection && !reply.recordBound) {
+      if (localStorage.getItem(key) !== orderSnapshot) {
+        throw new Error('Order memory changed in another tab. Check the balance before continuing.');
+      }
+      try { localStorage.setItem(key, next); }
+      catch { throw new Error('Could not save order memory. Check browser storage before continuing.'); }
+    }
+    return reply;
+  }
   // Keep the model history short. Only the local reducer needs older user statements.
   const earlierQuestions = eligible.slice(0, -2).map(turn => turn.question);
   const encoder = new TextEncoder();
@@ -208,7 +246,7 @@ export function reviewGuideAction(action: GuideActionId, recordSelection: Record
   }, signal);
 }
 
-async function requestGuide(body: object, signal: AbortSignal): Promise<GuideReply> {
+async function requestGuide(body: object, signal: AbortSignal): Promise<GuideReply & { orderSnapshot?: string }> {
   const response = await fetch(endpoint, {
     method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]),

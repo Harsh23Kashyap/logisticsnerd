@@ -36,6 +36,63 @@ async function ask(input, expected) {
   return reply;
 }
 
+// Playwright storageState excludes tab sessionStorage. Close each context before
+// starting the next one so the conversation cannot be recovered from live JS.
+async function checkOrderPersistence() {
+  let storageState;
+  async function session(check) {
+    const context = await browser.newContext({ storageState });
+    try {
+      const tab = await context.newPage();
+      await tab.goto(origin);
+      const click = name => tab.getByRole('button', { name, exact: true }).click({ timeout: 5000 });
+      await click('Ask LogisticsNerd');
+      const input = tab.getByLabel('Your question');
+      await input.waitFor({ timeout: 5000 });
+      assert.equal(await input.inputValue(), '');
+      assert.equal(await tab.locator('.shipping-chat-message').count(), 0);
+      const askOrder = async (text, expected) => {
+        const wait = tab.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/internal/local-guide'));
+        await input.fill(text);
+        await input.press('Enter');
+        const response = await wait;
+        assert.equal(response.status(), 200);
+        await tab.locator('.shipping-chat-wait').waitFor({state:'detached'});
+        assert.match(await tab.locator('.shipping-chat-message.assistant').last().innerText(), expected);
+      };
+      await check(tab, askOrder, click);
+      storageState = await context.storageState();
+    } finally {
+      await context.close();
+    }
+  }
+  await session(async (tab, askOrder) => {
+    await askOrder('Ana ordered 13 white cups.', /How many have been sent/);
+    await askOrder('I sent five to Ana.', /8 remaining/);
+    await askOrder('Actually six.', /7 remaining/);
+    await askOrder('I ordered 26 red cups from Factory A. Eleven arrived.', /15 remaining/);
+    await askOrder('Four more arrived.', /11 remaining/);
+    await tab.getByLabel('Your question').fill('unsent private draft');
+  });
+  assert.match(JSON.stringify(storageState), /logisticsnerd\.orders\.v1/);
+  assert.doesNotMatch(JSON.stringify(storageState), /white cups|Factory A|unsent private draft|actionReview/);
+  await session(async (_, askOrder) => {
+    await askOrder('Sorry, the original delivery was ten.', /12 remaining/);
+    await askOrder('How many do I owe Ana?', /7 remaining/);
+    await askOrder('What if I send two more?', /would leave 5/);
+  });
+  await session(async (_, askOrder) => {
+    await askOrder('Sum up both.', /7 remaining[\s\S]*12 remaining/);
+  });
+  await session(async (tab, _, click) => {
+    await click('More tools');
+    await tab.getByText('Clear conversation', {exact:true}).click();
+    await click('Clear chat');
+  });
+  assert.doesNotMatch(JSON.stringify(storageState), /logisticsnerd\.orders\.v1/);
+  console.log('Passed order recall, correction and erasure across fresh browser sessions.');
+}
+
 let retainedQuestion = 'How do I enter my first order?';
 async function stillOpen() {
   await chat.waitFor();
@@ -426,6 +483,7 @@ try {
     }
     assert.deepEqual(errorsByTopic, []);
   }
+  await checkOrderPersistence();
   assert.deepEqual(errors, []);
   console.log('Passed full browser walkthrough.');
 } catch (error) {

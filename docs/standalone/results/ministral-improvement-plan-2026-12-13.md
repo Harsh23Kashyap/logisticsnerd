@@ -322,6 +322,19 @@ Given Ana's order for 13 white cups, the model should resolve who *her* refers t
 
 **Objective — Give Ministral reliable access to conversational state without forcing users to repeat themselves.**
 
+### Phase 2.1 — Persistent memory across sessions
+
+**Priority — P0**
+
+Resume user-reported orders after closing and reopening the local browser. Keep a bounded snapshot of the orders, movement history, corrections and active order for each workspace, actor and page. Retain only the structured facts needed to resume. Keep transcripts, drafts, record selections, verification results and action tickets out of persistent memory.
+
+- Restore the latest state once per request. A page reload must never apply a movement twice.
+- Preserve the distinction between chat claims and saved business records. Continue checking selected records through the existing read path.
+- Provide a visible way to erase memory from a fresh session. Clearing chat must also remove the persisted orders.
+- Keep hosted chat session-only. Handle missing, invalid and unavailable storage without guessing balances.
+
+**Success criterion —** Close the original browser context, reopen with only durable browser storage and recover the correct balances. Verify a further correction, separation across workspaces and pages, exclusion of private checks, and erasure after Clear chat.
+
 ### Phase 3 — Eliminate hallucinations and unsafe advice
 
 **Priority — P0**
@@ -609,6 +622,7 @@ Measure these on independent evaluation sets. Passing them would provide release
 | 2 | Optimize stock Ministral inference | P0 |
 | 3 | Experiment with calculation-first and iterative reasoning | P0 |
 | 4 | Implement structured conversation memory | P0 |
+| 4a | Persist structured order memory across local browser sessions | P0 |
 | 5 | Implement factual and operational verification | P0 |
 | 6 | Develop the conversational training dataset | P1 |
 | 7 | Benchmark alternative local models | P1 |

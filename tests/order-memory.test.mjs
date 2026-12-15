@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { memoryStore } from '../server/guide-memory.mjs';
 import { orderContext, orderMemory, receiptConflict } from '../server/order-memory.mjs';
 import benchmark from '../docs/standalone/local-ai/conversations/memory-received.json';
 
@@ -83,5 +84,32 @@ describe('user-reported orders', () => {
     saved.facts['Purchase line'] = 4;
     saved.facts['Received quantity'] = 11;
     expect(receiptConflict(memory, saved)).toBe(false);
+  });
+});
+
+describe('encrypted order snapshots', () => {
+  const store = memoryStore({LOGISTICS_API_TOKEN:'test-only'}, 'shop', '/business.html');
+
+  it('keeps correction history and active order across unrelated turns', () => {
+    let token = null;
+    for (const question of [...ana, vendor, 'Four more arrived.', ...Array(45).fill('What is lead time?')]) {
+      const state = store.read(token);
+      orderMemory([question], state);
+      token = store.write(state);
+    }
+    const restored = store.read(token);
+    expect(orderMemory(['Actually three.'], restored).tasks[0].outstanding).toBe(12);
+    expect(orderMemory(['Sum up both.'], restored).tasks.map(t => t.outstanding)).toEqual([7, 12]);
+    expect(JSON.stringify(restored)).not.toContain('lead time');
+    expect(() => memoryStore({LOGISTICS_API_TOKEN:'changed'}, 'shop', '/business.html').read(token)).toThrow();
+  });
+
+  it('expires whole orders and preserves the active index', () => {
+    const ledger = store.read(null);
+    orderMemory(Array(41).fill('Ana ordered 13 cups. I sent 5.'), ledger);
+    const restored = store.read(store.write(ledger));
+    expect(restored.orders).toHaveLength(40);
+    expect(restored.active).toBe(39);
+    expect(orderMemory(['Actually six.'], restored).tasks[0].outstanding).toBe(7);
   });
 });

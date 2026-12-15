@@ -30,8 +30,15 @@ def contexts(questions):
     code = """import { orderMemory, orderContext } from './server/order-memory.mjs';
         import { readFileSync } from 'node:fs';
         const questions = JSON.parse(readFileSync(0, 'utf8'));
-        console.log(JSON.stringify(questions.map((_, i) => {
-            const state = orderMemory(questions.slice(0, i + 1));
+        import { deepStrictEqual } from 'node:assert';
+        import { memoryStore } from './server/guide-memory.mjs';
+        const store = memoryStore({ LOGISTICS_API_TOKEN: 'fixture' }, 'demo', '/business.html');
+        let saved = null;
+        console.log(JSON.stringify(questions.map((question, i) => {
+            const ledger = store.read(saved);
+            const state = orderMemory([question], ledger);
+            deepStrictEqual(state, orderMemory(questions.slice(0, i + 1)));
+            saved = store.write(ledger);
             return state?.tasks ? orderContext(state.tasks) : null;
         })));"""
     return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code],
@@ -83,13 +90,17 @@ BALANCES = {
 
 def check(path):
     ev.verify()
+    reducer = sha(MODULE)
     if path.resolve() == (ROOT / 'paired.jsonl').resolve():
+        # The Phase 2 archive predates persistence. Verify its original digest,
+        # then independently regenerate every state with the current reducer.
+        reducer = 'cda00ee08ab4b9bc0a49795ff1b7292444c294e44531c4945140ad33ed17eee7'
         for name, digest in ev.read(ROOT / 'checksums.json').items():
             if sha(ROOT / name) != digest:
                 raise ValueError(f'Archive changed: {name}')
     baseline = {r['id']: r for r in ev.lines(CASES / 'tuning/stock.jsonl')[1:] if r['suite'] == 'memory'}
     header, *rows = ev.lines(path)
-    if header != dict(stock=sha(ev.STOCK), reducer=sha(MODULE), instruction=PROMPT, unknown=UNKNOWN):
+    if header != dict(stock=sha(ev.STOCK), reducer=reducer, instruction=PROMPT, unknown=UNKNOWN):
         raise ValueError('Model, memory or instruction changed')
     expected = [(mode, key, q, state if mode == 'memory' else None)
                 for mode in ('history', 'memory') for key, q, state in cases()]

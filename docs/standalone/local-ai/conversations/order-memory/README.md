@@ -1,10 +1,14 @@
-# Phase 2 · Structured order memory
+# Phases 2 and 2.1 · Structured order memory
 
 [Roadmap](../../../results/ministral-improvement-plan-2026-12-13.md) · [Audited conversation](../memory-received.json) · [Paired replies](paired.jsonl)
 
 ## Local guide
 
-The guide rebuilds order state from ordinary user statements in the current tab and workspace. It uses the existing 40-turn session history, with a 16 KiB cap on the older questions in a request. The last two exchanges still follow the existing chat path. Clear chat removes the source of memory. Neither the server nor the model keeps an order store. No migration or model download is needed.
+With the local database URL, business key, actor reference and API token configured, the guide remembers structured orders across browser sessions. Use the same browser profile, origin (including port), database, business, actor and workspace page. The browser saves an encrypted snapshot of the reported orders, movements, correction fields and active order. The local server authenticates and decrypts it using a key derived from the API token and the workspace and page identity. It applies only the new message. There is no server-side order store, synchronization between devices or database migration.
+
+**Shared computers** — Anyone using this browser profile with the same local workspace can recall these orders. Open **More tools → Clear conversation → Clear chat** to erase remembered orders across all three pages for this workspace and actor, even in a new chat. This also removes this tab’s transcript and draft. Other open tabs retain their visible transcripts. Clearing site data removes local snapshots. Changing the API token invalidates old snapshots. Clear chat to start over if the guide cannot restore one.
+
+The snapshot retains up to 40 orders and 16,000 bytes per page. Older whole orders can expire as new orders arrive. Transcripts and drafts remain tab-only. With incomplete local configuration or blocked storage, the guide falls back to the existing in-tab history (40 turns, 16 KiB of older questions per request). Hosted chat remains session-only.
 
 The local guide shows the reported quantities directly for recognized updates and balance questions. Relevant follow-ups can pass a compact sender, recipient, item, balance, status and evidence summary to the existing topic selector. Its output remains restricted to guide selection. No new free-form AI reply or record access is enabled in hosted chat.
 
@@ -46,6 +50,12 @@ The earlier transcripts document why the presentation changed.
 
 These exploratory files retain their original configurations and outputs. The checker replays the final paired run against the current reducer. No validation or final holdout prompts were sent to the model.
 
+## Phase 2.1 verification · December 14, 2026
+
+The four-session browser test recovered seven white cups due to Ana and twelve red cups due from Factory A after correcting the first receipt. A hypothetical shipment left the saved count unchanged. Clearing chat in a new session removed the saved snapshot. The hosted walkthrough sent no chat requests outside the browser.
+
+A fresh offline stock run restored encrypted memory between turns. All 28 replies across the two arms matched the [Phase 2 archive](paired.jsonl) in text, state, stop reason and token counts. The expected quantities appeared on 10/10 memory turns and 9/10 history turns. This verifies continuity on the existing examples. It does not measure generalization.
+
 ## Checks from the repository root
 
 ```sh
@@ -57,7 +67,7 @@ npm run test:guide
 .venv/bin/python scripts/ministral_memory.py --check
 ```
 
-The browser walkthrough runs against a disposable database. For a fresh comparison on the provisioned Mac, use a new output file.
+The browser walkthrough runs against a disposable database. It closes four browser contexts in sequence, carrying only durable browser state between them. It tests corrections, hypothetical changes, omission of drafts and removal from an empty chat. The memory checker also encrypts and restores the order state between turns and compares each result to replaying the entire conversation. The original Phase 2 transcript and hashes remain frozen. For a fresh comparison on the provisioned Mac, use a new output file.
 
 ```sh
 out=$(mktemp -d)

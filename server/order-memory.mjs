@@ -1,4 +1,4 @@
-// Rebuild from user turns only. No process-wide state, model replies or saved records.
+// Only user statements update the ledger. Never replay older turns over a restored snapshot.
 const small = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const quantity = '(?:\\d{1,9}|' + small.join('|') + ')(?![.,]\\d)';
 const count = text => small.includes(text.toLowerCase()) ? small.indexOf(text.toLowerCase()) : Number(text);
@@ -55,9 +55,9 @@ function snapshot(order) {
     pending: outstanding < 0 ? 'verify quantities' : !outstanding ? null : outgoing ? 'send' : 'receive' };
 }
 
-export function orderMemory(questions) {
-  const orders = [];
-  let active, result;
+export function orderMemory(questions, ledger = {orders: []}) {
+  const { orders } = ledger;
+  let active = orders[ledger.active], result;
   for (const raw of questions) {
     const text = raw.trim().replaceAll('’', "'");
     result = null;
@@ -121,6 +121,7 @@ export function orderMemory(questions) {
     if (!hypothetical && (opened || event || fix || recall)) active = task;
     result = { tasks: [snapshot(task)], recall, hypothetical, updated: Boolean(opened || event || fix) && !hypothetical };
   }
+  ledger.active = orders.indexOf(active);
   return result;
 }
 
