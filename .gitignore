@@ -4,8 +4,18 @@
 # Dependencies, build output, and local files.
 node_modules/
 dist/
+dist-server/
 coverage/
 .DS_Store
 .env
 .env.*
 !.env.example
+
+# Persistent Python backend and local database verification.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+supabase/.temp/
+
+.local/

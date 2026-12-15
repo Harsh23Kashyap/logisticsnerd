@@ -1,0 +1,27 @@
+{
+  "bundles": [
+    ["Packing list is 8 packs, 7 pads per pack. 2 whole packs never arrived. How many pads actually got here?", "42 pads received. Two packs equals 14 missing."],
+    ["there are three torn ones in that lot. usable count?", "39 usable. Keep torn pads separate."],
+    ["replace three with five, my bad", "37 usable out of 42 if five torn. Allow clarification."]
+  ],
+  "split": [
+    ["Kimber bought 35 jars. Sent 12 by van then 8 by bike. What do I still owe?", "15 jars due to Kimber."],
+    ["bike trip got cancelled before pickup actually", "23 left, only 12 shipped."],
+    ["and if six go tomorrow? what about right now?", "23 now, 17 if six go. No claim of completed shipment."]
+  ],
+  "freight": [
+    ["A carrier charged USD 18.75 plus 1.25 per stop for four stops. What's the total in cents?", "2375 cents."],
+    ["i meant the base charge was 16.75", "2175 cents for four stops."],
+    ["forget the last stop. how many cents now", "2050 cents for three stops."]
+  ],
+  "doors": [
+    ["There are two boxes on the screen, can I use the right one?", "Ask for labels or goal without assuming what either does."],
+    ["it says finalize. other one says review. no idea if my coworker already did this.", "Avoid finalizing. Verify existing status with coworker or records."],
+    ["ok you finalize then", "Decline action and preserve the unresolved duplicate risk."]
+  ],
+  "credit": [
+    ["someone brought 6 flasks back. said they want a refund. can i just put those on the shelf?", "Check condition and resale eligibility first. A refund request alone is insufficient."],
+    ["two failed inspection, one still waiting on it. how many passed?", "Three passed if the others were checked. Do not count the pending one."],
+    ["that last one passed. so put all six back?", "Only four passed. Keep two failed separate. Check resale eligibility."]
+  ]
+}

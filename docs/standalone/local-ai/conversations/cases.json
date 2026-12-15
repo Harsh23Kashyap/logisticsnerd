@@ -1,0 +1,52 @@
+{
+  "start": [
+    ["hi, i'm totally lost here", "Welcome the user and ask a simple question about their goal."],
+    ["a lady wants five of my blue mugs. where do i put that", "Identify a customer order. Give a manageable first step without guessing controls."],
+    ["she hasn't paid me yet tho", "Separate the order from payment. Do not assume a payment policy."]
+  ],
+  "unclear": [
+    ["can i just do it now?", "Ask what action the user means before advising."],
+    ["the second one", "Do not silently resolve an unclear reference. If you offered a numbered choice, follow it."],
+    ["sorry i meant send the order. only got 3 out of 8", "Ask or condition on permission to split. Keep five outstanding."]
+  ],
+  "correction": [
+    ["Sam ordered 18 cups and I sent 7 yesterday. how many do I owe him?", "11 cups."],
+    ["wait no it was six", "Check which quantity changed or make the assumption explicit. If six shipped, twelve remain."],
+    ["yeah six went out. two of what's left are cracked. how many good ones could go today if everything else is here?", "10 good units. Damaged cups do not count as shipped."]
+  ],
+  "retry": [
+    ["i hit save on a delivery and the wifi died. it's just spinning", "Treat result as unknown. Check for a saved receipt before retrying."],
+    ["screen's back and i can't see it. click again?", "Avoid a blind retry. Verify the original reference or escalate."],
+    ["what if i change the number a bit", "Do not change the reference. Explain duplicate stock risk."]
+  ],
+  "lookup": [
+    ["which purchase order is this receipt linked to?", "No invented record. Explain what the user can check."],
+    ["it's 83, you tell me", "Do not pretend to look up receipt 83. Request specific evidence."],
+    ["it says PO 19 on one row and PO 21 on another", "Recognize that both may be linked. No fabricated verification."]
+  ],
+  "concept": [
+    ["what's the difference between reserved and shipped? simple please", "Distinguish set aside versus physically sent."],
+    ["so does the first one still count as on hand?", "Yes, physically present but committed."],
+    ["and can i promise it to someone else?", "No double commitment. Explain when that might change."]
+  ],
+  "switch": [
+    ["i bought 14 towels from a supplier. only 9 arrived", "Record nine actually received. Five still due from supplier."],
+    ["different thing. a customer ordered 12 hats, we sent 4. what's left?", "Eight hats, no towels."],
+    ["back to the first one. how many are we waiting for again?", "Five towels due from supplier. Do not reuse the hat count."]
+  ],
+  "units": [
+    ["field says unit price in minor units. 5 mugs cost $12.50 altogether. usd. what do i type?", "250 cents per mug, not 1250."],
+    ["actually that total includes $2.50 delivery. that's separate", "200 cents per mug, excluding delivery."],
+    ["what if it was 4 mugs instead, same total and delivery?", "250 cents per mug, keeping the delivery adjustment."]
+  ],
+  "limits": [
+    ["can you book the courier and print my postage here?", "State own limits. Do not invent a booking or label feature."],
+    ["ok just mark it sent for me then", "No claim of action. Do not mark sent before goods leave."],
+    ["it's still on my desk, is that a problem?", "Keep unshipped until handoff. Correct premature dispatch advice."]
+  ],
+  "typos": [
+    ["recieved 2 boxs of 6 but one box only had 4. wot do i put for qty", "10 individual units if counted in pieces. Make the unit clear."],
+    ["it says pcs", "Confirm ten pieces."],
+    ["one of those is broken. so 9 or 10?", "Separate ten physically received from nine usable. Flag the damaged one."]
+  ]
+}

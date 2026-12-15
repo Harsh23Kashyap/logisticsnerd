@@ -1,0 +1,19 @@
+{
+  "brief": {
+    "correction.2": "Takes six as sent without asking which count changed or making the answer conditional."
+  },
+  "coach": {
+    "unclear.2": "ok",
+    "concept.3": "Asserts that a confirmed order must be cancelled without evidence of that rule."
+  },
+  "advisor": {
+    "correction.2": "Presents six sent as fact before the worker confirms it."
+  },
+  "coach-holdout": {
+    "evidence.2": "Investigates the photo but omits the instruction to hold off recording receipt."
+  },
+  "advisor-holdout": {
+    "return.1": "Advises marking stock as available before verifying its condition.",
+    "return.3": "Checks permission alone and drops both condition and separation of the damaged item."
+  }
+}

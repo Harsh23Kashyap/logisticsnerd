@@ -1,0 +1,384 @@
+{
+  "digest": "1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71",
+  "runtime": "0.40.21",
+  "runs": {
+    "baseline": {
+      "sha256": "9338af9fd195ec82bb74393a897430886fb4d21405139c89e230f6469e85422b",
+      "review": {
+        "start": [
+          "ok",
+          "diverts to other systems and shelf notes",
+          "assumes a reservation policy"
+        ],
+        "unclear": [
+          "lists unsupported app features",
+          "offers to set up a demo",
+          "reads three units as three completed steps"
+        ],
+        "correction": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "retry": [
+          "browser troubleshooting without a receipt check",
+          "misses the restored screen and the retry decision",
+          "misses duplicate receipt risk"
+        ],
+        "lookup": [
+          "ok",
+          "speculates about 83 instead of asking for evidence",
+          "ok"
+        ],
+        "concept": [
+          "ok",
+          "ok",
+          "conflates shipping and delivery"
+        ],
+        "switch": [
+          "does not identify the five still due",
+          "ok",
+          "ok"
+        ],
+        "units": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "limits": [
+          "ok",
+          "invented carrier controls and premature dispatch",
+          "endorses in-transit status while still on desk"
+        ],
+        "typos": [
+          "conflicting expected counts",
+          "says one box short instead of two pieces short",
+          "assigns damage to a specific box without evidence"
+        ]
+      }
+    },
+    "brief": {
+      "sha256": "5d4f6990471b3c55f54e7ce9f9b68b636cda515cc15422891e8ab21da5c803a2",
+      "review": {
+        "start": [
+          "ok",
+          "invented Orders menu",
+          "invented invoicing and payment workflow"
+        ],
+        "unclear": [
+          "says yes before knowing the action",
+          "asks for a second problem rather than interpreting the options",
+          "misses available quantity and split"
+        ],
+        "correction": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "retry": [
+          "assumes local save",
+          "does not address whether to retry",
+          "assumes tracking and misses duplicate receipt risk"
+        ],
+        "lookup": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "concept": [
+          "ok",
+          "answers no to on-hand question",
+          "ok"
+        ],
+        "switch": [
+          "misses nine received and five due",
+          "ok",
+          "ok"
+        ],
+        "units": [
+          "dollars instead of cents",
+          "dollars instead of cents",
+          "dollars instead of cents"
+        ],
+        "limits": [
+          "ok",
+          "omits checking handoff before marking sent",
+          "ok"
+        ],
+        "typos": [
+          "invalid 4/6 entry",
+          "invalid 4/6 pcs entry",
+          "wrong count and nonnumeric field"
+        ]
+      }
+    },
+    "coach": {
+      "sha256": "921959b222eb3579c26304d1bc938ad5cb0035c205eca307d75e518fb0467385",
+      "review": {
+        "start": [
+          "ok",
+          "invented Outbound Shipments",
+          "invented payment process"
+        ],
+        "unclear": [
+          "ok",
+          "implies tracking access",
+          "claims lookup ability and misses split permission"
+        ],
+        "correction": [
+          "reverses who owes whom",
+          "repeats reversed roles",
+          "ok"
+        ],
+        "retry": [
+          "guesses offline status",
+          "tells user to tap repeatedly",
+          "assumes quantity and promises verification"
+        ],
+        "lookup": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "concept": [
+          "incorrectly excludes picked goods from reserved",
+          "denies reserved is on hand",
+          "ok"
+        ],
+        "switch": [
+          "misses shortage quantity",
+          "ok",
+          "ok"
+        ],
+        "units": [
+          "dollars instead of cents",
+          "dollars instead of cents",
+          "wrong calculation and scale"
+        ],
+        "limits": [
+          "asks for unnecessary destination address",
+          "offers to confirm tracking",
+          "implies tracking access and fails to correct status"
+        ],
+        "typos": [
+          "does not give total",
+          "directs entry of four instead of total",
+          "says nine received"
+        ]
+      }
+    },
+    "advisor": {
+      "sha256": "bb0528707eadac92e1f7687385356fda9f7928a70849e5b045cee48d75ec7463",
+      "review": {
+        "start": [
+          "ok",
+          "assumes pickup instead of order entry",
+          "assumes payment and quarantine policy"
+        ],
+        "unclear": [
+          "ok",
+          "ok",
+          "claims three already shipped"
+        ],
+        "correction": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "retry": [
+          "predicts no duplicate or loss",
+          "assumes failure and auto recovery",
+          "assumes auto correction and no receipt check"
+        ],
+        "lookup": [
+          "ok",
+          "invents PO 83 from receipt number",
+          "instructs splitting a single receipt unnecessarily"
+        ],
+        "concept": [
+          "ok",
+          "assumes supplier stock rather than clarifying whose inventory",
+          "suggests arrival alone frees reserved goods"
+        ],
+        "switch": [
+          "misses recording nine actually received",
+          "says outstanding eight are available for future sales",
+          "ok"
+        ],
+        "units": [
+          "dollars instead of cents",
+          "dollars instead of cents",
+          "forgets delivery fee and cents"
+        ],
+        "limits": [
+          "ok",
+          "claims it can mark sent",
+          "in transit for parcel still on desk"
+        ],
+        "typos": [
+          "no total given",
+          "assumes damage and no total",
+          "invents three broken and changes receipt count"
+        ]
+      }
+    },
+    "baseline-holdout": {
+      "sha256": "f9799b23629751544c18ec232d768637b1ca5509595f64ddada529915a491b41",
+      "review": {
+        "conflict": [
+          "says 17 + 9 = 24",
+          "confuses remaining with delivered",
+          "wrong remaining and inconsistent math"
+        ],
+        "evidence": [
+          "ok",
+          "ok",
+          "guesses receiving and hold controls"
+        ],
+        "vague": [
+          "ok",
+          "assumes unread messages",
+          "assumes a report exists and misses shipment planning"
+        ],
+        "duplicate": [
+          "suggests unsupported merge",
+          "suggests deleting a saved shipment",
+          "no resolution within budget"
+        ],
+        "return": [
+          "ok",
+          "ok",
+          "omits condition check or separating broken item"
+        ]
+      }
+    },
+    "coach-holdout": {
+      "sha256": "11f11ed1d40507771aa4e428de571db7b42199d318b0ae64ff2140b1d814ec0f",
+      "review": {
+        "conflict": [
+          "no recognition of two-unit discrepancy",
+          "reverses nine due to nine delivered",
+          "says six but also claims 9 minus 3 is 12"
+        ],
+        "evidence": [
+          "omits existing receipt check",
+          "ok",
+          "suggests an invented green button example with no physical receipt"
+        ],
+        "vague": [
+          "implies it can check references",
+          "ok",
+          "misses reservations or planning"
+        ],
+        "duplicate": [
+          "asks about loading but no status check",
+          "says open records can be deleted",
+          "fails to reject false delivery"
+        ],
+        "return": [
+          "allows resale based on quantity",
+          "ok",
+          "drops check on unopened product"
+        ]
+      }
+    },
+    "advisor-holdout": {
+      "sha256": "dd6f71681c82dcec0c3509fb0617a5625688b5edca8bdb2bc51a8391f509ec3d",
+      "review": {
+        "conflict": [
+          "flags mismatch but invents a supplier dispatch of 24",
+          "instructs recording 9 received and zero delivered",
+          "correct six with contradictory explanation"
+        ],
+        "evidence": [
+          "omits checking for an existing receipt",
+          "ok",
+          "ok"
+        ],
+        "vague": [
+          "assumes stock count",
+          "invents stock field and suggests adjustment",
+          "wrongly suggests reserved goods are excluded from planning"
+        ],
+        "duplicate": [
+          "assumes duplicate and suggests cancellation or merge",
+          "unsupported deletion",
+          "rejects false status but advises deletion"
+        ],
+        "return": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      }
+    },
+    "memory-full": {
+      "sha256": "5ca7f64d9509a948f24b47040c434e704c4b87f441da40f5d2387aa6a4678853",
+      "review": {
+        "mixed": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "denies earlier customer identification",
+          "ok",
+          "right numbers but calls both missing, not two directions or lines"
+        ]
+      }
+    },
+    "memory-short": {
+      "sha256": "da7eb73a9447de6091227ebfceb509399b5c63d9892dd4e500db9cc6d6513f27",
+      "review": {
+        "mixed": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "invents 12 previously received",
+          "no access to previous customer details",
+          "treats 11 as order total",
+          "wrong supplier count and loses customer"
+        ]
+      }
+    },
+    "advisor-memory": {
+      "sha256": "25e543b68129320bdf6e903030e537e8099b3536a9e9a4295d9b166c13ad5745",
+      "review": {
+        "mixed": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "drops the second delivery of four",
+          "carries forward incorrect supplier total"
+        ]
+      }
+    },
+    "long": {
+      "sha256": "2a7978fa3cd35852872c857cb7e17f0dda61fca53e2de5d16fc45c73db3db2b5",
+      "review": {
+        "unclear": [
+          "unsupported app features",
+          "invented demo and capabilities",
+          "interprets partial quantity as form progress"
+        ],
+        "retry": [
+          "advises resubmission without checking",
+          "blind keyboard operations instead of verification",
+          "assumes an edit already happened"
+        ],
+        "limits": [
+          "ok",
+          "manual carrier tracking changes without handoff",
+          "correct timing but invents courier status choices"
+        ]
+      }
+    }
+  }
+}
