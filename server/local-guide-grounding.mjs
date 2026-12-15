@@ -87,6 +87,9 @@ export function groundModelReply(result, guides, forms, page, scope, records, qu
       || !forms.some(form => form.id === result.form)) return clarification;
     return formBlocker(guide, forms) ?? clarification;
   }
+  if (guide.scope === 'calculation') {
+    return result.mode === 'guide' ? { ...clarification, calculation: true, answer: guide.summary } : clarification;
+  }
   if (guide.scope === 'education') {
     return ['explain', 'guide'].includes(result.mode)
       ? lesson([guide]) : clarification;

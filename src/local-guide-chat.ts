@@ -12,6 +12,7 @@ export interface GuideReply {
   workspace: { href: string; label: string } | null;
   checked: boolean;
   checkedLabel?: string;
+  calculation?: boolean;
   generationMs: number | null;
   recordBound?: boolean;
   expired?: boolean;
@@ -184,7 +185,7 @@ function visibleForms() {
 export async function askGuide(turns: GuideTurn[], question: string, signal: AbortSignal,
   recordSelection?: RecordSelection, help?: FormHelpRequest): Promise<GuideReply> {
   const eligible = turns.filter(turn => turn.page === currentPage() && turn.reply && !turn.reply.recordBound
-    && !turn.reply.expired && !turn.reply.actionReview && !turn.reply.verifiedRecords).slice(-historyLimit);
+    && !turn.reply.calculation && !turn.reply.expired && !turn.reply.actionReview && !turn.reply.verifiedRecords).slice(-historyLimit);
   const messages = eligible.slice(-2).flatMap(turn => [
     { role: 'user', content: turn.question },
     { role: 'assistant', content: [turn.reply!.answer, ...turn.reply!.steps].join('\n').slice(0, 480) },

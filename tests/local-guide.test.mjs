@@ -117,6 +117,40 @@ describe('local Ministral guide', () => {
     expect(model).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps supplied amounts out of inference and rejects generated arithmetic', async () => {
+    const model = generate({...reply, guideId:'calculate.freight', answer:'Freight totals USD 999.'});
+    const handler = localGuideMiddleware(local, model);
+    const ask = content => request(handler, {body:{page:'/', messages:[{role:'user',content}]}});
+    const split = await ask('Split $10.01 freight across 3 shipments');
+    expect(split.result).toMatchObject({checked:true, steps:[], generationMs:null, calculation:true});
+    expect(split.result.answer).toContain('USD 3.34 to 2');
+    expect(model).not.toHaveBeenCalled();
+    const invalid = await ask('Calculate my freight allocation');
+    expect(invalid.result.answer).not.toContain('999');
+    expect(invalid.result.checked).toBe(false);
+    const payload = JSON.parse(model.mock.calls[0][1].body);
+    expect(payload.format.properties.guideId.enum).toContain('calculate.freight');
+    expect(payload.format.properties.guideId.enum).not.toContain('shipping.dispatch');
+    model.mockResolvedValueOnce(Response.json({
+      model:tag, done_reason:'stop', message:{content:JSON.stringify({...reply, guideId:'calculate.freight'})},
+    }));
+    expect((await ask('Calculate my freight allocation')).result.answer).toContain('relative weights');
+  });
+
+  it('does not turn a batch total or a pending save into a unit price instruction', async () => {
+    const model = vi.fn();
+    const handler = localGuideMiddleware(local, model);
+    const forms = [{id:'quote',submit:'Save',fields:[{name:'Unit price',format:'minor-money',required:true}]}];
+    for (const [content, expected] of [
+      ['5 mugs cost $12.50. Unit price?', '250 cents each'],
+      ['I hit Save for 5 mugs at $12.50 and it is still pending', 'Don’t submit again'],
+    ]) {
+      const {result} = await request(handler, {body:{page:'/',forms,messages:[{role:'user',content}]}});
+      expect(result).toMatchObject({steps:[],answer:expect.stringContaining(expected)});
+    }
+    expect(model).not.toHaveBeenCalled();
+  });
+
   it('limits review capabilities to this page and reserves navigation for the app', async () => {
     for (const [page, expected] of [
       ['/', []], ['/purchasing.html', ['purchasing.allocate']],
@@ -734,6 +768,14 @@ describe('persistent local order memory', () => {
     expect((await ask('Actually three.', next.result.orderSnapshot)).result.answer).toContain('5 remaining');
     expect((await ask('What if I send 2 more?', token)).result.orderSnapshot).toBeUndefined();
     expect((await ask('What is a backorder?', token)).result.orderSnapshot).toBeUndefined();
+  });
+
+  it('keeps one-off stock calculations out of persistent order memory', async () => {
+    const {result} = await ask('I ordered 26 cups from Ana. Received 11.');
+    const calc = await ask('Received 18, 3 damaged, 4 reserved. How many available?', result.orderSnapshot);
+    expect(calc.result.answer).toContain('11 available');
+    expect(calc.result.orderSnapshot).toBeUndefined();
+    expect((await ask('What is outstanding from Ana?', result.orderSnapshot)).result.answer).toContain('15 remaining');
   });
 
   it('rejects corrupt, cross-page and stale workspace requests', async () => {

@@ -1,3 +1,4 @@
+import { calculationGuides, calculationReply } from './guide-calculations.mjs';
 import { safeReply } from './guide-safety.mjs';
 import { memoryScope, memoryStore } from './guide-memory.mjs';
 import { orderContext, orderMemory, receiptConflict } from './order-memory.mjs';
@@ -100,8 +101,8 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       const { articles } = corpus;
       const { scope, label } = workspaces[page];
       const answer = picked => builtInAnswer(page, messages, help, articles, formsOnScreen, picked);
-      const safety = !action && safeReply(page, messages, help, articles);
-      if (safety) return respond(res, 200, safety);
+      const direct = !action && (safeReply(page, messages, help, articles) ?? calculationReply(question));
+      if (direct) return respond(res, 200, direct);
       const quick = !action && answer();
       if (quick?.checkedLabel === 'Logistics basics') return respond(res, 200, quick);
       const persistent = !action && body.memoryScope !== undefined;
@@ -172,10 +173,11 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       // does not crowd the workspace controls out of the model's choices.
       const studying = !records && /\b(what (?:do you call|is it called|is the|are the|if the|can show|do we call|do you name|does|term|measure)|why (?:would|do)|how (?:do i measure|can i count)|which (?:method|document|metric|term)|explain|define|meaning|difference)\b/i.test(question)
         && !/\b(button|here|this|my order|save|submit|approval|approve|selected|form|failed|error|this page|where)\b/i.test(question);
-      const guides = studying ? topics : selectGuides(articles, scope);
+      const calculating = !records && !studying && /\b(calculate|compute|work out|split the freight|allocate freight)\b/i.test(question);
+      const guides = calculating ? calculationGuides : studying ? topics : selectGuides(articles, scope);
       const suggestion = studying ? suggestedLesson(question, help?.depth === 'concise') : null;
       const fallback = () => finish(suggestion ?? { ...clarification,
-        answer: 'I can still help with this screen. Try “What next?”, “Which fields are required?” or “Where is my inventory?”' });
+        answer: calculating ? 'Which calculation do you need? Include the amounts and their units.' : 'I can still help with this screen. Try “What next?”, “Which fields are required?” or “Where is my inventory?”' });
       if (!useModel || busy) return fallback();
 
       // Only the model request is serial. Local checks and other tabs remain usable.
@@ -203,6 +205,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
             options: { temperature: 0, seed: 41, num_ctx: 8192, num_predict: 96 },
             messages: [{ role: 'system', content: (studying
               ? 'Select the logistics concept that directly answers the question. Use explain and its exact ID. For unrelated, ambiguous or unsupported questions use clarify with empty ID. Leave workspace and form empty.'
+              : calculating ? 'Select the calculation needed. Use guide and its exact ID, or clarify with empty ID if unsure. Leave workspace and form empty. No prose or numbers.'
               : instruction) + '\n' + JSON.stringify({ capabilities: capabilities(page, studying, records), ...context }) }, ...recent],
           }),
         });

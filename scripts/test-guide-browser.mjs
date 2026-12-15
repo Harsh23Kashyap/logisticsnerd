@@ -149,6 +149,13 @@ try {
   await page.locator('#setup-form').waitFor();
   await ask('Save is still pending. Should I press it again?', /Don’t submit again/);
   await ask('What next?', /check the exact saved record/);
+  const stock = await ask('Received 50, 3 damaged and 8 reserved. How many available?', /39 available/);
+  assert.equal(stock.generationMs, null);
+  await ask('Split USD 10 freight across 3 shipments', /USD 3.34 to 1 and USD 3.33 to 2/);
+  if (process.env.LOGISTICS_GUIDE_OLLAMA_PORT) {
+    const missing = await ask('Calculate my freight allocation', /relative weights/);
+    assert(missing.generationMs > 0);
+  }
   await ask('How do I enter my first order?', /Create my workspace/);
   await ask('I have no idea where to start', /one step at a time/);
   assert.equal(await chat.getByLabel('Guide detail').isVisible(), false);

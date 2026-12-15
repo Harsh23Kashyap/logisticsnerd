@@ -21,6 +21,20 @@ Ordinary conversation, the open panel and an unsent general question follow you 
 
 In local chat, try “Ana ordered 13 white cups”, “I sent five to Ana”, “Actually six”, then “What is a backorder?” and “How many do I still owe her?” The guide can recall seven remaining and preview “What if I send two more?” without recording a shipment. With local setup configured, encrypted order facts survive closing the browser in the same profile, workspace, actor and page. Anyone using that profile with the same local workspace can recall them. **Clear chat** also erases remembered orders on all three pages for that workspace and actor. Use a separate message for each movement and say “more” for another delivery. Check saved records before acting. [Order memory, supported wording and limits](docs/standalone/local-ai/conversations/order-memory/README.md)
 
+### Check quantities and prices
+
+Enter all figures for one calculation in one message. Use digits and give each quantity a label. **Checked calculation** means the guide checked the arithmetic on your figures. Verify the actual order or stock record separately. These calculations leave orders, forms and saved chat balances unchanged.
+
+| Try asking | Result |
+| --- | --- |
+| Ordered 55, shipped 12 and shipped 9 more. How many left? | 34 outstanding |
+| Received 50, 3 damaged and 8 reserved. How many available? | 47 usable and 39 available |
+| 5 mugs cost $12.50. Unit price? | 250 cents each |
+| Split USD 10 freight across 3 shipments | One share of USD 3.34 and two of USD 3.33 |
+| 12.5% off $19.99 | USD 17.49 payable |
+
+Use USD, EUR or GBP for two-decimal currency amounts. The guide reads $ as USD. For supplier returns, give separate counts, such as “40 received, 3 damaged, 2 returned to supplier”. [Calculation rules and limits](docs/standalone/results/ministral-phase-4-2026-12-15.md)
+
 ### Local setup
 
 Use a Node version supported by [package.json](package.json), Python 3.11+ and a dedicated PostgreSQL workspace. Follow [database and owner setup](docs/purchasing/setup.md#local-runtime) for the migration and private settings. Copy [.env.example](.env.example) to `.env.local` only for a new setup. Keep the API token on the server. Verified record checks require PostgreSQL on this computer.
@@ -64,6 +78,6 @@ npm run test:guide
 npm run test:guide:hosted
 ```
 
-The browser test needs free ports 8001 and 5187. The hosted browser test also uses 5188. It creates a disposable database, enters an order in Chromium and follows it through delivery. For the 24 live selector checks, run `npm run test:guide -- --with-model` with port 11439 free. Set `LOGISTICS_GUIDE_BACKEND=mlx` or `LOGISTICS_GUIDE_BACKEND=ollama` to compare the same questions on each runtime.
+The browser test needs free ports 8001 and 5187. The hosted browser test also uses 5188. It creates a disposable database, enters an order in Chromium and follows it through delivery. For the 25 live selector checks, run `npm run test:guide -- --with-model` with port 11439 free. Set `LOGISTICS_GUIDE_BACKEND=mlx` or `LOGISTICS_GUIDE_BACKEND=ollama` to compare the same questions on each runtime.
 
 See [Business records](docs/purchasing/business-workspace.md), [Purchasing](docs/purchasing/setup.md), [Shipping](docs/purchasing/shipping-workspace.md), the [knowledge audit](docs/standalone/results/logistics-library-2026-12-12.md), the [LocalAI review](docs/standalone/results/local-guide-2026-12-12.md) and [experiment reproducibility notes](docs/standalone/local-ai/README.md). Earlier sample workflows, supplier comparisons and parcel experiments are historical fixtures. Their pages and APIs have been retired.

@@ -39,6 +39,8 @@ try {
   };
   await ask('The save button is spinning. Should I click again?', /Don’t submit again/);
   await ask('What now?', /check the exact saved record/);
+  await ask('Received 50, 3 damaged and 8 reserved. How many available?', /39 available/);
+  await ask('12.5% off $19.99', /USD 17.49 payable/);
   await ask('I have never used anything like this before', /Create my workspace/);
   await ask('Did I make a mistake?', /business called/);
   await page.getByRole('button',{name:'More tools'}).click();
