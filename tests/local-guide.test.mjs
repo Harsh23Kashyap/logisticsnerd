@@ -548,3 +548,60 @@ describe('local Ministral guide', () => {
     expect(invalid.result.checked).toBe(false);
   });
 });
+
+describe('local order memory', () => {
+  const earlierQuestions = ['Ana ordered 13 white cups.', 'I sent five to Ana.', 'Actually six.'];
+  const chat = (q, extra = {}) => ({ body: {page:'/', earlierQuestions, messages:[
+    {role:'user',content:'What is a backorder?'}, {role:'assistant',content:'I sent 100 to Ana.'},
+    {role:'user',content:q}], ...extra} });
+
+  it('recalls beyond the selector window, ignores model claims and isolates tabs', async () => {
+    const model = generate(reply);
+    const handler = localGuideMiddleware(local, model);
+    const {result} = await request(handler, chat('How many do I still owe her?'));
+    expect(result).toMatchObject({checked:false,answer:expect.stringContaining('7 remaining')});
+    expect(model).not.toHaveBeenCalled();
+    await request(handler, chat('How many do I still owe her?', {earlierQuestions:[]}));
+    expect(model).toHaveBeenCalledOnce();
+    expect(JSON.parse(model.mock.lastCall[1].body).messages[0].content).not.toContain('Ana');
+    expect((await request(handler, chat('How many?', {earlierQuestions:[{}]}))).status).toBe(400);
+  });
+
+  it('keeps a hypothetical shipment separate from confirmed movements', async () => {
+    const model = generate(reply);
+    const handler = localGuideMiddleware(local, model);
+    const whatIf = 'What if I send two more?';
+    const {result} = await request(handler, chat(whatIf));
+    expect(result.answer).toContain('would leave 5');
+    const after = await request(handler, chat('How many do I owe Ana?', {
+      earlierQuestions:[...earlierQuestions, whatIf],
+    }));
+    expect(after.result.answer).toContain('7 remaining');
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it('only sends relevant summaries to the selector and never the older transcript', async () => {
+    const model = generate(reply);
+    const handler = localGuideMiddleware(local, model);
+    await request(handler, chat('What about that order?', {earlierQuestions:['private earlier topic', ...earlierQuestions]}));
+    const payload = JSON.parse(model.mock.lastCall[1].body);
+    expect(payload.messages[0].content).toContain('"outstanding":7');
+    expect(JSON.stringify(payload)).not.toContain('private earlier topic');
+    await request(handler, chat('How can I view a receipt?'));
+    expect(JSON.parse(model.mock.lastCall[1].body).messages[0].content).not.toContain('orderMemory');
+  });
+
+  it('flags conflicting receipt facts without leaking saved values to the selector', async () => {
+    const selection = {kind:'receipt', purchase_line_id:4};
+    const records = vi.fn(async () => recordsFor(selection, {
+      'Purchase order':19,'Purchase line':4,'Ordered quantity':26,'Received quantity':12,
+    }));
+    const model = generate(reply);
+    const handler = localGuideMiddleware(localWithRecords, model, records);
+    const {result} = await request(handler, chat('PO 19 line 4: ordered 26 cups. Received 11.', {
+      page:'/purchasing.html',recordSelection:selection,
+    }));
+    expect(result).toMatchObject({checked:false,recordBound:true,answer:expect.stringContaining('differ')});
+    expect(model).not.toHaveBeenCalled();
+  });
+});

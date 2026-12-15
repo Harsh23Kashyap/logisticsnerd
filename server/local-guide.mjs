@@ -1,3 +1,4 @@
+import { orderContext, orderMemory, receiptConflict } from './order-memory.mjs';
 import { builtInAnswer } from './guide-answers.mjs';
 import { readFile } from 'node:fs/promises';
 import { readBody } from './production-gateway.mjs';
@@ -17,6 +18,25 @@ function respond(res, status, body) {
   if (res.destroyed) return;
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
+}
+
+function memoryAnswer(memory, question) {
+  if (memory.clarify) return 'Which order and quantity do you mean? Include the customer or supplier and item.';
+  if (memory.proposed != null) {
+    const [task] = memory.tasks;
+    if (task.outstanding == null || memory.proposed > task.outstanding) return 'Check the current order balance before planning that quantity.';
+    return `From this chat, ${task.outstanding} ${task.item} remain. Moving ${memory.proposed} more would leave ${task.outstanding - memory.proposed}. The current count is unchanged.`;
+  }
+  if (memory.hypothetical || (!memory.recall && (!memory.updated || question.includes('?')))) return null;
+  const lines = memory.tasks.map(task => {
+    const party = task.customer ?? task.supplier ?? `PO #${task.po} line #${task.line}`;
+    const verb = task.customer ? 'sent' : 'received';
+    const order = `${party} · ${task.item} · ${task.ordered} ordered`;
+    if (task.status === 'unknown') return `${order}. How many have been ${verb}?`;
+    const status = task.status === 'conflict' ? 'check the quantities' : `${task.outstanding} remaining`;
+    return `${order}, ${task.sent ?? task.received} ${verb}, ${status}`;
+  });
+  return 'From this chat only\n' + lines.join('\n');
 }
 
 export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecords = fetch) {
@@ -48,7 +68,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       let body;
       try { body = JSON.parse(await readBody(req, 65_536)); }
       catch { return respond(res, 400, { error: 'The chat request could not be read.' }); }
-      const { messages, forms, recordSelection, procedure, actionForm, help } = body ?? {};
+      const { messages, earlierQuestions = [], forms, recordSelection, procedure, actionForm, help } = body ?? {};
       const page = body?.page === '/' ? '/business.html' : body?.page;
       if (typeof page !== 'string' || !Object.hasOwn(workspaces, page)) {
         return respond(res, 400, { error: 'Open a LogisticsNerd workspace to use the guide.' });
@@ -62,6 +82,10 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
           || typeof msg.content !== 'string' || !msg.content.trim() || msg.content.length > (i % 2 ? 2000 : 1000)))) {
         return respond(res, 400, { error: 'Send a question from a LogisticsNerd workspace.' });
       }
+      if (!Array.isArray(earlierQuestions) || earlierQuestions.length > 38
+        || earlierQuestions.some(q => typeof q !== 'string' || !q.trim() || q.length > 1000)) {
+        return respond(res, 400, { error: 'Invalid conversation history.' });
+      }
       const recordReply = answer => respond(res, 200, { ...clarification, answer, generationMs: null, recordBound: true });
       const corpus = guidebook ??= JSON.parse(await readFile(
         new URL('../docs/standalone/local-ai/knowledge.3.json', import.meta.url), 'utf8'));
@@ -74,14 +98,26 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       const answer = picked => builtInAnswer(page, messages, help, articles, formsOnScreen, picked);
       const quick = !action && answer();
       if (quick?.checkedLabel === 'Logistics basics') return respond(res, 200, quick);
+      const memory = !action && !help?.focus && orderMemory([
+        ...earlierQuestions, ...messages.filter(m => m.role === 'user').map(m => m.content),
+      ]);
       const topic = quick?.sources?.[0]?.id;
       const trace = quick?.traceReceipt;
-      const needsSelection = (trace && recordSelection?.kind === 'saved') || !quick || guideRecordKind(topic) === recordSelection?.kind;
+      const needsSelection = (memory?.tasks?.some(t => t.line) && recordSelection?.kind === 'receipt')
+        || (trace && recordSelection?.kind === 'saved') || !quick || guideRecordKind(topic) === recordSelection?.kind;
       if (error && needsSelection) return recordReply(error);
       const snapshot = selection && needsSelection ? await readRecords() : null;
       if (snapshot?.error) return recordReply(snapshot.error);
       const records = snapshot?.records;
       if (action) return respond(res, 200, reviewAction(procedure, action, selection, records, actionForm, articles));
+
+      if (receiptConflict(memory, records)) {
+        return recordReply('The quantities in chat differ from the selected purchase line. Check the ordered and received quantities in Purchase progress before continuing.');
+      }
+      if (!selection && !error && !quick && memory) {
+        const answer = memoryAnswer(memory, question);
+        if (answer) return respond(res, 200, { ...clarification, answer, generationMs: null });
+      }
 
       function finish(reply, generationMs = null) {
         const id = reply.sources[0]?.id;
@@ -125,6 +161,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       // Only the model request is serial. Local checks and other tabs remain usable.
       generating = busy = true;
       const context = studying ? {topics:topics.map(({id,summary}) => [id,summary])} : {
+        orderMemory: !selection && memory?.tasks ? orderContext(memory.tasks) : undefined,
         screen: label, guides: guides.map(({id, title}) => [id, title]),
         forms: formsOnScreen.filter(form => form.id === help?.activeForm || formsOnScreen.length === 1)
           .map(({id, fields}) => ({id, fields: fields.slice(0, 8)})),

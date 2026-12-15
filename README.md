@@ -19,6 +19,8 @@ To check a saved delivery locally, note its receipt number after saving. In **Pu
 
 Ordinary conversation, the open panel and an unsent general question follow you between pages in the same tab. Use **More tools → Clear conversation → Clear chat** to erase the history and draft. Keep passwords and confidential information out of chat. A record check expires when you change the form or leave the page. A confirmed review shows instructions. Only the workspace form saves a change.
 
+In local chat, try “Ana ordered 13 white cups”, “I sent five to Ana”, “Actually six”, then “What is a backorder?” and “How many do I still owe her?” The guide can recall seven remaining and preview “What if I send two more?” without recording a shipment. Chat balances use your statements on the current page in this tab. Use a separate message for each movement and say “more” for another delivery. Check saved records before acting. [Order memory, supported wording and limits](docs/standalone/local-ai/conversations/order-memory/README.md)
+
 ### Local setup
 
 Use a Node version supported by [package.json](package.json), Python 3.11+ and a dedicated PostgreSQL workspace. Follow [database and owner setup](docs/purchasing/setup.md#local-runtime) for the migration and private settings. Copy [.env.example](.env.example) to `.env.local` only for a new setup. Keep the API token on the server. Verified record checks require PostgreSQL on this computer.
