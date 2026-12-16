@@ -2,7 +2,7 @@ import { clarification } from './guide-common.mjs';
 
 // A calculation describes the supplied numbers only. It never posts a movement.
 const check = answer => ({ ...clarification, answer, generationMs: null, calculation: true });
-const result = answer => ({ ...check('From your figures, ' + answer), checked: true, checkedLabel: 'Checked calculation' });
+const result = answer => ({ ...check(typeof answer === 'bigint' ? String(answer) : 'From your figures, ' + answer), checked: true, checkedLabel: 'Checked calculation' });
 const invalid = () => check('Check the amounts and units. Use nonnegative whole quantities, one currency and separate counts for damage, returns and reservations.');
 const sum = values => values.reduce((a, b) => a + b, 0n);
 
@@ -14,6 +14,29 @@ export const calculationGuides = [
   ['freight', 'Freight allocation', 'Give the freight amount and currency, then the number of equal shares or the relative weights.'],
   ['discount', 'Discounted price', 'Give the original amount, currency and discount percentage.'],
 ].map(([id, title, summary]) => ({ id:'calculate.' + id, scope:'calculation', title, summary }));
+
+function transfer(text, integerOnly) {
+  const opening = text.match(/^([a-z]+) (?:holds|has) (\d+) ([a-z]+) and ([a-z]+) (?:(?:has|holds) )?(\d+)(?: \3)?[.,] (.+)$/);
+  if (!opening) return null;
+  const [, first, a, item, second, b, instructions] = opening;
+  if (!/^(?:move|transfer|shift|consume|use|remove|ship) /.test(instructions)) return null;
+  if (first === second) return invalid();
+  const bins = new Map([[first, BigInt(a)], [second, BigInt(b)]]);
+  for (const step of instructions.replace(/[.?] (?:combined stock|total stock|total|how many (?:remain|left))(?: now)?$/, '').split(/,? (?:then|and) /)) {
+    const move = step.match(/^(?:move|transfer|shift) (\d+) (?:from )?([a-z]+) to ([a-z]+)$/);
+    const use = step.match(/^(?:consume|use|remove|ship) (\d+) from ([a-z]+)$/);
+    if (!move && !use) return check('Give each movement in sequence with its quantity, source and destination. State any consumption separately.');
+    const [, quantity, from, to] = move ?? use;
+    const count = BigInt(quantity);
+    if (!bins.has(from) || bins.get(from) < count || (move && (!bins.has(to) || from === to))) {
+      return check('Check the locations and available quantity at the source of each movement.');
+    }
+    bins.set(from, bins.get(from) - count);
+    if (move) bins.set(to, bins.get(to) + count);
+  }
+  const total = sum([...bins.values()]);
+  return integerOnly ? result(total) : result(`${bins.get(first)} in ${first} + ${bins.get(second)} in ${second} = ${total} total (${item}). Internal transfers preserve the total.`);
+}
 
 function inventory(text) {
   if (/\d[.,]\d/.test(text)) return null;
@@ -95,7 +118,7 @@ export function allocateFreight(total, weights) {
   return shares;
 }
 
-function money(text) {
+function money(text, integerOnly) {
   if (text.includes('@')) return invalid();
   if (/\bminor units?\b/.test(text) && !/[$]|\b(?:usd|eur|gbp|cents?)\b/.test(text)) {
     return check('Which currency does the amount use? Give the currency code and whether the amount is in major or minor units.');
@@ -116,7 +139,8 @@ function money(text) {
   });
   if (template.includes('invalid') || /\d,\d{3}\b/.test(text)) return invalid();
   if (!amounts.length) return null;
-  if (amounts.length > 1 && !template.includes('including')) return null;
+  const adjustment = template.match(/^(?:rebate|discount) (?:of )?(\d+(?:\.\d{1,2})?)(?:%| percent) on (?:goods worth )?@(?:[.,]? (?:then )?(?:add|plus) @ (?:handling|shipping|freight|postage))?(?:,? no tax)?(?:[.,] (?:payable cents|total cents|amount due))?$/);
+  if (amounts.length > 1 && !adjustment && !template.includes('including')) return null;
   const [amount, fee = 0n] = amounts;
   const format = n => `${currency} ${n / 100n}.${String(n % 100n).padStart(2, '0')}`;
   const unit = currency === 'USD' ? 'cents' : 'minor units';
@@ -127,15 +151,17 @@ function money(text) {
     if ((target && target.toUpperCase() !== currency) || (currency !== 'USD' && template.includes('dollars')) || (currency === 'GBP' && template.includes('cents'))) return invalid();
     return result(`${format(amount)} equals ${amount} ${units(amount)}.`);
   }
-  const discount = template.match(/^(?:apply |take )?(\d+(?:\.\d{1,2})?)(?:%| percent) (?:discount (?:on |off )?|off )@(?:[.,] (?:payable|total)(?: cents)?)?$/)
+  const discount = adjustment ?? template.match(/^(?:apply |take )?(\d+(?:\.\d{1,2})?)(?:%| percent) (?:discount (?:on |off )?|off )@(?:[.,] (?:payable|total)(?: cents)?)?$/)
     ?? template.match(/^@ (?:with |less |minus |after )?(\d+(?:\.\d{1,2})?)(?:%| percent) (?:discount|off)$/);
   if (discount) {
     const [whole, fraction = ''] = discount[1].split('.');
     const rate = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
     if (rate > 10000n) return invalid();
     const exact = amount * (10000n - rate);
-    const payable = (exact + 5000n) / 10000n;
-    return result(`${format(amount)} less ${discount[1]}% = ${format(payable)} payable (${payable} ${units(payable)}).` +
+    const payable = (exact + 5000n) / 10000n + fee;
+    if (integerOnly && /\bcents\b/.test(text) && currency === 'USD') return result(payable);
+    const charge = fee ? ` plus ${format(fee)}` : '';
+    return result(`${format(amount)} less ${discount[1]}%${charge} = ${format(payable)} payable (${payable} ${units(payable)}).` +
       (exact % 10000n ? ' The payable total is rounded half up to the nearest minor unit.' : ''));
   }
   const weighted = template.match(/^(?:allocate|split) (?:freight )?@(?: freight)? (?:by weight|across|between) (\d+(?:\s*(?:,|and|:)\s*\d+)+)(?: kg)?$/);
@@ -159,20 +185,23 @@ function money(text) {
 }
 
 export function calculationReply(question) {
-  const text = question.trim().toLowerCase().replace(/[?.!]+$/, '').replace(/\s+/g, ' ');
+  let text = question.trim().toLowerCase().replace(/[?.!]+$/, '').replace(/\s+/g, ' ');
   if (!/\d/.test(text)) return null;
+  const format = /(?:[.?] | as )(?:one |a single )?integer(?: only)?$/;
+  const integerOnly = format.test(text);
+  text = text.replace(format, '').replace(/[?.]$/, '');
   const monetary = /[$%]|\b(usd|eur|gbp|cents?|freight|discount|minor units?)\b/.test(text);
   if (monetary) {
-    const reply = money(text);
+    const reply = money(text, integerOnly);
     if (reply) return reply;
     if (/\b(?:convert|in cents|to cents|to dollars|major units)\b/.test(text)) return invalid();
-    if (/%|\b(discount|freight|postage|altogether|total cost|shipping fee)\b/.test(text)
+    if (/%|\b(rebate|discount|freight|postage|altogether|total cost|shipping fee)\b/.test(text)
       || /\d+ [a-z]+ (?:costs?|for) |(?:[$]|usd )\d+(?:\.\d+)? for (?:\d+|two|three|four|five|six|seven|eight|nine|ten)\b/.test(text)) {
       return check('Give the total and quantity, and specify any discount or freight separately. For example, “Split USD 12.50 across 5 units”.');
     }
     return null;
   }
-  const reply = inventory(text);
+  const reply = transfer(text, integerOnly) ?? inventory(text);
   if (reply) return reply;
   if (/\b(damaged|returned|usable|reserved|on hand|still owe|still due)\b/.test(text)
     && /\d+\D+\d/.test(text) && !/\b(po|line|from|order number|shipment number)\b/.test(text)) {

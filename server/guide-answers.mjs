@@ -1,3 +1,4 @@
+import { conversationReply } from './guide-conversation.mjs';
 import { basicsReply } from './local-guide-basics.mjs';
 import { workspaceReply } from './local-guide-workspaces.mjs';
 import { receivingReply } from './local-guide-receiving.mjs';
@@ -11,6 +12,8 @@ export function builtInAnswer(page, messages, help, articles, forms, picked) {
     if (learning) return learning;
     const price = checkedMoneyEntry(forms, question);
     if (price) return { ...clarification, ...price, checked: true, checkedLabel: 'Checked price' };
+    const conversation = conversationReply(messages);
+    if (conversation) return conversation;
     const basic = basicsReply(page, question, help, articles, forms);
     if (basic) return basic;
   }

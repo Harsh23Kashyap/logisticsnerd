@@ -186,7 +186,7 @@ export async function askGuide(turns: GuideTurn[], question: string, signal: Abo
   recordSelection?: RecordSelection, help?: FormHelpRequest): Promise<GuideReply> {
   const eligible = turns.filter(turn => turn.page === currentPage() && turn.reply && !turn.reply.recordBound
     && !turn.reply.calculation && !turn.reply.expired && !turn.reply.actionReview && !turn.reply.verifiedRecords).slice(-historyLimit);
-  const messages = eligible.slice(-2).flatMap(turn => [
+  const messages = eligible.slice(-5).flatMap(turn => [
     { role: 'user', content: turn.question },
     { role: 'assistant', content: [turn.reply!.answer, ...turn.reply!.steps].join('\n').slice(0, 480) },
   ]);
@@ -212,7 +212,7 @@ export async function askGuide(turns: GuideTurn[], question: string, signal: Abo
     return reply;
   }
   // Keep the model history short. Only the local reducer needs older user statements.
-  const earlierQuestions = eligible.slice(0, -2).map(turn => turn.question);
+  const earlierQuestions = eligible.slice(0, -5).map(turn => turn.question);
   const encoder = new TextEncoder();
   while (encoder.encode(JSON.stringify(earlierQuestions)).length > 16_384) earlierQuestions.shift();
   return requestGuide({ page: currentPage(), messages, earlierQuestions, forms: visibleForms(), recordSelection, help }, signal);

@@ -53,6 +53,8 @@ def main():
             if any(process.poll() is not None for process in children):
                 raise RuntimeError('A test service exited.')
         script = 'test-hosted-guide' if '--hosted' in sys.argv else 'test-guide-browser'
+        if '--audit' in sys.argv:
+            script = 'audit-ministral-browser'
         subprocess.run(['node', f'scripts/{script}.mjs'], check=True, env=env)
 
 
