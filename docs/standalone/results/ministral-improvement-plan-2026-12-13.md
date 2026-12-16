@@ -383,6 +383,12 @@ This does not require canned answers. The model could independently determine th
 
 **Objective — Never rely solely on probabilistic text generation for consequential arithmetic.**
 
+### Phase 4.1 — Independent evaluation of Phases 0 through 4
+
+Evaluate the locked Phase 4 commit before any further tuning. Preserve the original grades, test unseen conversations through the app and stock Coach, and use independent automated graders with separate numerical checks. Include fresh browser sessions, corrections, erasure, unsupported requests and recovery. Report failures alongside gains. Keep human review and independent release testing as separate gates.
+
+[Results and limitations](ministral-phase-4-1-2026-12-15.md) · [Protocol and evidence](../local-ai/conversations/evaluation-v2/protocol.md)
+
 ## 6. Improving Ministral through training
 
 ### Phase 5 — Build a substantially better training dataset

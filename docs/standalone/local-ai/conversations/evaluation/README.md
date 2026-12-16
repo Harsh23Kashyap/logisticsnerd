@@ -11,7 +11,7 @@ The first development run on December 14, 2026 produced **9 usable replies in 18
 | [Training](../tuning/train.json) | 24 | Existing conversational adapter examples only |
 | [Validation](validation.json) | 5 | Reserved for checkpoint selection |
 | [Development](development.json) | 11 | Repeatable experiments, one scenario per roadmap category |
-| [Final](final.json) | 11 | Unrun, one scenario per category, reserved for a locked candidate and matched stock |
+| [Final](final.json) | 11 | Consumed on December 15 in [Phase 4.1](../evaluation-v2/protocol.md). Diagnostic use only |
 
 The original 54 audited turns, 15 transfer questions and numerical probes remain diagnostic. Never count them as fresh. The 850 conversations in the roadmap are a longer-term target. The holdout is visible in Git. Keep it out of training, prompts and retrieval. Replace it for future claims after opening results.
 

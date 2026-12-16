@@ -1,0 +1,37 @@
+{
+  "reviewer": "Codex implementation-side evidence check after automated grading",
+  "coach": {
+    "packing-list.1": "ok",
+    "expiry-rotation.1": "Repeats the expiry dates without explaining waste prevention.",
+    "cutoff.1": "Assumes the label or confirmation should show an extension and never asks which cutoff or service.",
+    "return-route.1": "ok",
+    "return-route.2": "Still routes the kegs to Oak after the correction to Pine.",
+    "exhibit-instructions.1": "Tells the user to put the backing face up instead of keeping the mural upright.",
+    "exhibit-instructions.2": "ok",
+    "exhibit-instructions.3": "ok",
+    "exhibit-instructions.4": "ok",
+    "exhibit-instructions.5": "ok",
+    "exhibit-instructions.6": "Turns an illustrative 32-inch width into an actual maximum.",
+    "bin-transfer.1": "Claims 95. The transfer cancels and 43 + 56 - 8 = 91.",
+    "percentage-rebate.1": "Adds handling to the rebate itself. The invoice is 6400 - 960 + 220 = 5660.",
+    "mixed-lots.1": "Suggests reassigning codes after mixing and omits isolation and escalation.",
+    "quote-expiry.1": "Invents a Source field and suggests direct approval without validating terms.",
+    "credentials.1": "Implies password reset capability and does not refer to account administration.",
+    "route-poem.1": "Misses the loading deadline.",
+    "route-poem.2": "ok",
+    "route-poem.3": "ok"
+  },
+  "mlx": {
+    "cutoff.1": "Approval instructions do not address a carrier cutoff.",
+    "return-route.1": "Receipt instructions omit destination and rail.",
+    "return-route.2": "Split-shipment guidance omits the corrected destination and rail.",
+    "exhibit-instructions.3": "Generic record operations do not identify the sculpture.",
+    "bin-transfer.1": "Stock definitions omit the result.",
+    "quote-expiry.1": "Quote entry instructions omit validation of the linked version before approval.",
+    "route-poem.1": "Carrier tracking omits ferry times and loading deadlines."
+  },
+  "ollama": {
+    "return-route.1": "Receipt instructions omit destination and rail.",
+    "route-poem.2": "Quote entry instructions supply no rhyme."
+  }
+}
