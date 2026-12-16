@@ -19,6 +19,9 @@ export OLLAMA_NO_CLOUD=1 OLLAMA_NOPRUNE=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADE
 unset OLLAMA_API_KEY
 
 manifest="$OLLAMA_MODELS/manifests/registry.ollama.ai/library/ministral-3/8b-instruct-2512-q4_K_M"
+if [[ "${LOGISTICS_GUIDE_BACKEND:-}" == ollama-lora ]]; then
+  manifest="$OLLAMA_MODELS/manifests-v2/ollama.com/library/logisticsnerd-ministral/v1"
+fi
 if [[ ! -x "$runtime" || ! -f "$manifest" ]]; then
   echo 'The local Ollama runtime or Ministral weights are missing. Use the provisioned LogisticsNerd model cache.' >&2
   exit 1

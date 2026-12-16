@@ -74,8 +74,8 @@ def configure_backend(env, config):
                      and (cache / 'ministral-qlora/model/tokenizer_config.json').is_file()
                      and len(list((cache / 'ministral-qlora/model').glob('model*.safetensors'))) == 2)
         backend = 'mlx' if available else 'ollama'
-    if backend not in ('mlx', 'ollama'):
-        raise SystemExit('Set LOGISTICS_GUIDE_BACKEND to mlx or ollama.')
+    if backend not in ('mlx', 'ollama', 'ollama-lora'):
+        raise SystemExit('Set LOGISTICS_GUIDE_BACKEND to mlx, ollama or ollama-lora.')
     env['LOGISTICS_GUIDE_BACKEND'] = backend
     print(f'Starting local guide with {backend}', flush=True)
 

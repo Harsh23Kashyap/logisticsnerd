@@ -13,7 +13,11 @@ import { suggestedLesson, topics } from './logistics-library.mjs';
 import { conflictsWithSelection, recordRequirements, guideRecordKind, readGuideRecords, sameGuideRecords, staleRecords, verifyRecordSelection } from './local-guide-records.mjs';
 
 const route = '/internal/local-guide';
-const models = { ollama: 'ministral-3:8b-instruct-2512-q4_K_M', mlx: 'mlx-community/Ministral-3-8B-Instruct-2512-4bit' };
+const models = {
+  ollama: 'ministral-3:8b-instruct-2512-q4_K_M',
+  'ollama-lora': 'logisticsnerd-ministral:v1',
+  mlx: 'mlx-community/Ministral-3-8B-Instruct-2512-4bit',
+};
 const instruction = 'Select one LogisticsNerd topic for the latest user question. Choose guide for instructions, explain for a definition, or clarify with an empty guideId for ambiguous, unrelated or unsupported requests. Never infer live records. Only choose a topic that directly answers the question. A page name alone is insufficient. If several meanings are possible, clarify. Leave workspace and form empty. No prose.';
 let guidebook;
 

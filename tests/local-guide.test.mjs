@@ -84,17 +84,19 @@ describe('local Ministral guide', () => {
     expect(payload.messages[1]).toEqual(prompt.messages[0]);
   });
 
-  it('uses the same grounded selector contract and rejects responses from a different backend', async () => {
-    const mlx = 'mlx-community/Ministral-3-8B-Instruct-2512-4bit';
-    const config = () => ({...local(), LOGISTICS_GUIDE_BACKEND:'mlx'});
+  it.each([
+    ['mlx', 'mlx-community/Ministral-3-8B-Instruct-2512-4bit'],
+    ['ollama-lora', 'logisticsnerd-ministral:v1'],
+  ])('keeps the selector contract and rejects mismatched responses for %s', async (backend, model) => {
+    const config = () => ({...local(), LOGISTICS_GUIDE_BACKEND:backend});
     const transport = generate(reply);
     await request(localGuideMiddleware(local, transport));
     const baseline = JSON.parse(transport.mock.calls[0][1].body);
     const wrong = await request(localGuideMiddleware(config, transport));
     expect(wrong.result.checked).toBe(false);
-    expect(JSON.parse(transport.mock.calls[1][1].body)).toEqual({...baseline, model:mlx});
+    expect(JSON.parse(transport.mock.calls[1][1].body)).toEqual({...baseline, model});
     transport.mockResolvedValueOnce(Response.json({
-      model:mlx, done_reason:'stop', message:{content:JSON.stringify(reply)},
+      model, done_reason:'stop', message:{content:JSON.stringify(reply)},
     }));
     const {result} = await request(localGuideMiddleware(config, transport));
     expect(result.steps).toEqual(article('purchasing.progress').steps);

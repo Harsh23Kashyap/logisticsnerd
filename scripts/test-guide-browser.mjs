@@ -21,7 +21,8 @@ const status = page.locator('main [role=status]');
 const today = new Date().toISOString().slice(0, 10);
 const later = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 
-async function ask(input, expected) {
+const selectorErrors = [];
+async function ask(input, expected, needsModel = false) {
   const start = performance.now();
   const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/internal/local-guide'), {timeout: 35000});
   await question.fill(input);
@@ -34,7 +35,11 @@ async function ask(input, expected) {
   const text = await messages.last().innerText();
   console.log(input, '→', text.replaceAll('\n', ' ').slice(0, 115));
   if (!expected.test(text)) console.log(result.request().postDataJSON().forms);
-  assert.match(text, expected);
+  if (needsModel) {
+    if (!reply.generationMs || !expected.test(text)) {
+      selectorErrors.push({input, expected:String(expected), actual:text, generationMs:reply.generationMs});
+    }
+  } else assert.match(text, expected);
   return reply;
 }
 
@@ -153,8 +158,7 @@ try {
   assert.equal(stock.generationMs, null);
   await ask('Split USD 10 freight across 3 shipments', /USD 3.34 to 1 and USD 3.33 to 2/);
   if (process.env.LOGISTICS_GUIDE_OLLAMA_PORT) {
-    const missing = await ask('Calculate my freight allocation', /relative weights/);
-    assert(missing.generationMs > 0);
+    await ask('Calculate my freight allocation', /relative weights/, true);
   }
   await ask('How do I enter my first order?', /Create my workspace/);
   await ask('I have no idea where to start', /one step at a time/);
@@ -448,8 +452,7 @@ try {
       await page.locator('main form').first().waitFor();
       for (const [prompt, expected, needsModel] of prompts) {
         if (needsModel && !process.env.LOGISTICS_GUIDE_OLLAMA_PORT) continue;
-        const result = await ask(prompt, expected);
-        if (needsModel) assert(result.generationMs > 0, 'Expected live inference for ' + prompt);
+        const result = await ask(prompt, expected, needsModel);
         if (result.generationMs > 0) selections++;
       }
     }
@@ -464,7 +467,6 @@ try {
   await ask('What is a reorder point?', /35 units/);
   await ask('Explain cycle counting', /small group/);
   if (process.env.LOGISTICS_GUIDE_OLLAMA_PORT) {
-    const errorsByTopic = [];
     for (const [q, expected] of [
       ['What do you call the gap between ordering supplies and being able to use them?', 'learn.lead-time'],
       ['Which method uses the batch that will go bad soonest?', 'learn.fefo'],
@@ -489,12 +491,12 @@ try {
     ]) {
       const result = await ask(q, /Logistics basics|Related logistics topic|LogisticsNerd|App guide/);
       if (!result.generationMs || result.sources[0]?.id !== expected) {
-        errorsByTopic.push({q,expected,actual:result.sources[0]?.id});
+        selectorErrors.push({q,expected,actual:result.sources[0]?.id});
       }
     }
-    assert.deepEqual(errorsByTopic, []);
   }
   await checkOrderPersistence();
+  assert.deepEqual(selectorErrors, []);
   assert.deepEqual(errors, []);
   console.log('Passed full browser walkthrough.');
 } catch (error) {

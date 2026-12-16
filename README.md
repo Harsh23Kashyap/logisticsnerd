@@ -72,6 +72,28 @@ In a second Terminal window in the checkout run `PATH="$(brew --prefix node@24)/
 
 If setup fails, confirm `git branch --show-current` prints `test`. Run `pg_dump --version` in the migration terminal and ensure it matches or exceeds the server version. If the database already exists, stop and check its owner and purpose before proceeding. The helper refuses to overwrite .env.local. Keep that file private. If inference fails, check [Ollama models](http://127.0.0.1:11434/api/tags), confirm the exact tag above and restart Vite after changing settings. Use the manual two-terminal flow above for desktop Ollama. The Mac-only launcher below requires a separate model cache.
 
+### Optional Windows test · fine-tuned GGUF
+
+The [Windows GGUF release](https://github.com/somadisingh/logisticsnerd/releases/tag/ministral-3-8b-2512-gguf-lora-v1) bundles the experimental MLX conversation adapter into a stand-alone Q4_K_M model. The installer downloads four parts, checks SHA-256 hashes and imports the model under a separate Ollama tag. No MLX installation or separate base download is needed for this model. Allow 20 GB free in addition to any stock model. Keep the default stock model for routine testing. Stock passed all 25 live checks. The GGUF passed 24 and missed a freight clarification. We tested the import and inference on macOS. Native Windows validation is pending.
+
+Complete the Windows instructions through migration first. Leave Ollama running. In PowerShell at the repository root run the following commands. If a download fails, rerun the installer to reuse verified parts.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\install_ministral_gguf.py
+ollama show logisticsnerd-ministral:v1
+```
+
+Start the API as above. Stop Vite if running. In the second PowerShell window use the following commands to select the experimental model for this session.
+
+```powershell
+$env:LOGISTICS_GUIDE_BACKEND = "ollama-lora"
+npm.cmd run dev -- --port 5173 --strictPort
+```
+
+Repeat the buyer question above and check that `ollama ps` shows `logisticsnerd-ministral:v1`. To switch back, stop Vite, run `$env:LOGISTICS_GUIDE_BACKEND = "ollama"` and restart Vite with the stock model installed. You can also use `ollama run logisticsnerd-ministral:v1` to test raw text outside the app. Raw replies bypass the app’s safety and arithmetic checks. Never use a generated answer as proof that a transaction succeeded.
+
+[Benchmark results and limitations](docs/standalone/results/ministral-gguf-2026-12-16.md)
+
 ## Workspace walkthrough
 
 Start at **Business setup & records**. The three workspaces share a PostgreSQL database. Changes made with the forms persist.
