@@ -9,7 +9,7 @@ const incoming = pattern(`^(?:i|we) (?:ordered|bought|have) (${quantity}) (${lab
 const purchaseLine = pattern(`^po #?(\\d+) line #?(\\d+)[,:]? (?:ordered )?(${quantity}) (${label})(?= and |[,!.?]|$)`);
 const sent = pattern(`\\b(?:(?:i |we )?(?:sent|shipped) (${quantity})|(${quantity}) (?:already sent|went out|shipped))\\b`);
 const received = pattern(`\\b(?:(?:they delivered|received|got) (${quantity})|(${quantity})(?: more)?(?: ${label})? arrived)\\b`);
-const correction = pattern(`\\b(?:actually|make that|it was|i meant|wait no|correction|(?:original|first|last) (?:delivery|shipment) was)[,: ]+(?:it was |i sent |we received )?(${quantity})\\b`);
+const correction = pattern(`\\b(?:actually|make that|it was|i meant|wait no|correction|(?:original|first|last) (?:delivery|shipment) was)[,: ]+(?:it was |(?:i|we) (?:sent|shipped|received) )?(${quantity})\\b`);
 const reviseOrder = pattern(`\\b(?:actually|correction|i meant|sorry)[,: ]+(?:(?:i|we|they) )?ordered (${quantity})\\b`);
 const proposal = pattern(`\\b(?:what if|suppose|imagine) (?:i|we) (send|ship|sent|shipped|receive|received) (${quantity}) more\\b`);
 const speculative = /\b(if|suppose|imagine|would|could|might|will|tomorrow|planning|plan to|going to|should|haven't|didn't|never|not yet|on the way|proposed|did i|did we|have i|have we|has she|has he|can i|can we)\b/i;

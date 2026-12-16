@@ -6,7 +6,7 @@ const normalize = value => ' ' + value.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
 // Require independent clues before suggesting a topic on an uncertain match.
 // These hints can explain concepts offline. They never identify a live record.
 const clues = [
-  ['dimensional-weight', /\b(parcel|box|package|freight)\b/, /\b(size|volume|dimensions|space)\b/, /\b(charge|cost|price|prices|pricing|weighs|kilos|weight)\b/],
+  ['dimensional-weight', /\b(parcel|box|package|freight)\b/, /\b(size|volume|dimensions|space)\b/, /\b(charges?|costs?|prices?|pricing|weighs|kilos|weight)\b/],
   ['serial-number', /\b(code|number|identifier)\b/, /\b(single|unique|one)\b/, /\b(device|item|product|unit)\b/],
   ['cycle-count', /\b(count|counting)\b/, /\b(shelf|section|aisle|bin)\b/, /\b(daily|each|every|regularly|rotate)\b/],
   ['fefo', /\b(expire|expires|expiry|go bad|spoil)\b/, /\b(first|earliest|soonest|closest)\b/],
@@ -53,6 +53,14 @@ export function lookup(question, previous, concise) {
   if (/^(example|give me an example|show me an example|for example|why does that matter)$/.test(text)) {
     const topic = topics.find(t => previous?.startsWith('**' + t.title + '** — ' + t.summary));
     if (topic) return {...lesson([topic]), answer:topic.example, steps:[]};
+  }
+  if (/\bpacking (?:list|slip)\b/.test(text) && /\b(money|bill|billing|pay|payment|invoice)\b/.test(text)) {
+    return lesson([term('packing list'), term('invoice')], concise);
+  }
+  if (/\b(expiry|expire[sd]?|expiration|use by)\b/.test(text)
+    && /\b(pick|rotate|rotation|use|prioritize)\b/.test(text) && /\b(earlier|first|sooner|before|soonest)\b/.test(text)) {
+    const reply = lesson([term('fefo')], concise);
+    return {...reply, answer:reply.answer + ' This reduces waste, even when the batch arrived more recently.'};
   }
   const target = text.replace(/^(?:(?:can|could) you |please )?(?:what (?:is|are|s|does)|whats|explain|define|tell me about|teach me|meaning of|how do i calculate|how does|compare) /, '')
     .replace(/^(?:the )?difference between /, '')

@@ -389,6 +389,12 @@ Evaluate the locked Phase 4 commit before any further tuning. Preserve the origi
 
 [Results and limitations](ministral-phase-4-1-2026-12-15.md) · [Protocol and evidence](../local-ai/conversations/evaluation-v2/protocol.md)
 
+### Phase 4.2 — Conversational routing and reasoning
+
+Separate concept explanations, user-supplied instructions and operational questions from workspace navigation. Carry corrections and unresolved outcomes through follow-ups. Extend checked arithmetic to stock transfers and prices with adjustments. Keep free-form model claims out of the transaction path. Compare both backends on the retired Phase 4.1 diagnostics and separate new scenarios. Keep all original evidence intact.
+
+[Phase 4.2 results and limitations](ministral-phase-4-2-2026-12-15.md)
+
 ## 6. Improving Ministral through training
 
 ### Phase 5 — Build a substantially better training dataset

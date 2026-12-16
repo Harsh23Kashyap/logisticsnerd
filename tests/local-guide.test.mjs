@@ -246,6 +246,24 @@ describe('local Ministral guide', () => {
     expect(transport).not.toHaveBeenCalled();
   });
 
+  it.each([
+    'Can the dimensions of a parcel affect the price?',
+    'A bulky parcel costs more because of its dimensions. Why?',
+    'Does parcel size affect shipping cost?',
+  ])('routes concept clues without sending note history for %s', async content => {
+    const transport = generate({mode:'clarify', guideId:'', workspace:'', form:''});
+    const messages = Array.from({length:5}, () => [
+      {role:'user', content:'The poster travels flat.'}, {role:'assistant', content:'From your notes, flat.'},
+    ]).flat();
+    messages.push({role:'user', content});
+    const {result} = await request(localGuideMiddleware(local, transport), {body:{page:'/', messages}});
+    expect(result.sources[0]?.id).toBe('learn.dimensional-weight');
+    const sent = JSON.parse(transport.mock.lastCall[1].body).messages;
+    expect(sent).toHaveLength(2);
+    expect(sent[0].content).toContain('Select the logistics concept');
+    expect(JSON.stringify(sent)).not.toContain('poster');
+  });
+
   it('grounds form help in exact labels and required flags without sending field values', async () => {
     const transport = generate({mode:'clarify', guideId:'', workspace:'', form:''});
     const body = {
@@ -757,6 +775,12 @@ describe('persistent local order memory', () => {
   const ask = async (question, orderSnapshot = null, extra = {}) => request(handler, {body:{
     page:'/', messages:[{role:'user', content:question}], memoryScope:await scope(handler), orderSnapshot, ...extra,
   }});
+
+  it('asks for missing quantities when the order snapshot is absent', async () => {
+    const {result} = await ask('How many cups do we owe Ana?');
+    expect(result.answer).toContain('how many were ordered');
+    expect(result.orderSnapshot).toBeUndefined();
+  });
 
   it('restores only structured state and applies each new movement once', async () => {
     const first = await ask('Ana ordered 13 cups. I sent 5.');

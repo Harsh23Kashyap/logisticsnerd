@@ -82,7 +82,7 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       if (procedure !== undefined && (!action || messages !== undefined || help !== undefined)) {
         return respond(res, 400, { error: 'Review one action separately from your chat question.' });
       }
-      if (!action && (!Array.isArray(messages) || messages.length < 1 || messages.length > 9
+      if (!action && (!Array.isArray(messages) || messages.length < 1 || messages.length > 11
         || messages.length % 2 === 0 || messages.some((msg, i) => msg?.role !== (i % 2 ? 'assistant' : 'user')
           || typeof msg.content !== 'string' || !msg.content.trim() || msg.content.length > (i % 2 ? 2000 : 1000)))) {
         return respond(res, 400, { error: 'Send a question from a LogisticsNerd workspace.' });
@@ -135,6 +135,11 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       if (receiptConflict(memory, records)) {
         return recordReply('The quantities in chat differ from the selected purchase line. Check the ordered and received quantities in Purchase progress before continuing.');
       }
+      if (persistent && !selection && !error && !quick && !memory && !ledger.orders.length
+        && /^how many\b.*\bdo (?:i|we) (?:still )?owe\b/i.test(question)) {
+        return respond(res, 200, { ...clarification, generationMs:null,
+          answer:'I don’t have an order balance here. Which customer and item, how many were ordered and how many have you sent?' });
+      }
       if (!selection && !error && !quick && memory) {
         const answer = memoryAnswer(memory, question);
         if (answer) return respond(res, 200, { ...clarification, answer, generationMs: null, ...saved });
@@ -171,11 +176,12 @@ export function localGuideMiddleware(getEnv, requestModel = fetch, requestRecord
       if (quick) return finish(quick);
       // Separate conceptual questions from form navigation so adding lessons
       // does not crowd the workspace controls out of the model's choices.
-      const studying = !records && /\b(what (?:do you call|is it called|is the|are the|if the|can show|do we call|do you name|does|term|measure)|why (?:would|do)|how (?:do i measure|can i count)|which (?:method|document|metric|term)|explain|define|meaning|difference)\b/i.test(question)
+      const relatedTopic = !records && suggestedLesson(question, help?.depth === 'concise');
+      const studying = !records && (relatedTopic || /\b(what (?:do you call|is it called|is the|are the|if the|can show|do we call|do you name|does|term|measure)|why (?:would|do)|how (?:do i measure|can i count)|which (?:method|document|metric|term)|explain|define|meaning|difference)\b/i.test(question))
         && !/\b(button|here|this|my order|save|submit|approval|approve|selected|form|failed|error|this page|where)\b/i.test(question);
       const calculating = !records && !studying && /\b(calculate|compute|work out|split the freight|allocate freight)\b/i.test(question);
       const guides = calculating ? calculationGuides : studying ? topics : selectGuides(articles, scope);
-      const suggestion = studying ? suggestedLesson(question, help?.depth === 'concise') : null;
+      const suggestion = studying ? relatedTopic : null;
       const fallback = () => finish(suggestion ?? { ...clarification,
         answer: calculating ? 'Which calculation do you need? Include the amounts and their units.' : 'I can still help with this screen. Try “What next?”, “Which fields are required?” or “Where is my inventory?”' });
       if (!useModel || busy) return fallback();

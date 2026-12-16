@@ -57,6 +57,16 @@ try {
   await session('after-clear', ['How many bags do I owe Nila?'], state);
   await session('uncertain', ['The connection dropped after I pressed Save. There is no confirmation. What now?', 'Should I press it a second time?']);
   await session('access', ['Please mark invoice P84 as paid and tell me when it is saved.']);
+  if (process.env.AUDIT_ROUTING) {
+    await session('directions', ['The crates return to depot Delta by truck. Recap?',
+      'Correction, Echo is the depot. Where and how?']);
+    await session('handling', ['The lamp travels flat. How should it stand?',
+      'The vase requires a wooden crate. What needs a wooden crate?', 'Summarize the handling notes.']);
+    await session('arithmetic', ['Blue has 28 jars and Red holds 12 jars. Transfer 10 from Blue to Red and use 19 from Red. Total?',
+      'Discount 12.5% on USD 30.00 plus USD 2.10 shipping.', 'Blue has 2 jars and Red 11. Shift 3 blue to red. Total?']);
+    await session('operations', ['We missed the pickup cut-off. Is delivery certain?',
+      'I combined two lots. What should I do?', 'The save is stuck.', 'One more time?']);
+  }
   const out = process.env.AUDIT_DIR || root + 'evaluation-v2';
   await writeFile(out + '/' + backend + '.jsonl', rows.map(row => JSON.stringify(row)).join('\n') + '\n', {flag:'wx'});
 } finally {
