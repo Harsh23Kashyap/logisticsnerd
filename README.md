@@ -1,5 +1,79 @@
 # LogisticsNerd
 
+## Team testing · local AI
+
+Use the [test branch](https://github.com/somadisingh/logisticsnerd/tree/test) with fictional data. The hosted site only provides built-in help. These instructions use the same stock Ministral 8B model through Ollama on both platforms. The optional Apple Silicon MLX setup is [below](#model-setup).
+
+Install Git, Node.js 24, Python 3.12, [PostgreSQL 17](https://www.postgresql.org/download/) with command-line tools, and [Ollama](https://ollama.com/download). Start PostgreSQL on port 5432 and open the Ollama desktop app. Allow several GB for the model. Use a new terminal and a fresh checkout. Run one command at a time and stop on any error.
+
+### Windows · PowerShell
+
+Use native Windows tools throughout. Include the Python launcher during installation. The PostgreSQL path below assumes the standard installer location. Change 17 if you installed another version. Use the PostgreSQL password chosen during installation when prompted.
+
+```powershell
+git clone --branch test https://github.com/somadisingh/logisticsnerd.git logistics-ai-test
+Set-Location logistics-ai-test
+$env:Path = "C:\Program Files\PostgreSQL\17\bin;$env:Path"
+Get-Command git,node,npm.cmd,py,createdb,pg_dump,ollama
+node --version
+pg_dump --version
+npm.cmd ci
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-purchasing.txt
+createdb -h 127.0.0.1 -U postgres -W logistics_ai_test
+.\.venv\Scripts\python.exe scripts\configure-local-test.py
+.\.venv\Scripts\python.exe -m logistics_persistence.migrate
+ollama pull ministral-3:8b-instruct-2512-q4_K_M
+ollama show ministral-3:8b-instruct-2512-q4_K_M
+```
+
+Start the API in that window. On subsequent days, start here from the checkout with PostgreSQL and Ollama running.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn logistics_persistence.api:app --host 127.0.0.1 --port 8001 --env-file .env.local
+```
+
+In a second PowerShell window in the checkout run `npm.cmd run dev -- --port 5173 --strictPort`. Using npm.cmd and the virtual environment executable avoids PowerShell script execution policy changes. Skip the Mac steps.
+
+### macOS · Terminal
+
+With Homebrew, install and start the prerequisites below if needed. The commands assume Homebrew PostgreSQL with your macOS username as the database owner. Enter that username at the configuration prompt and press Return for an empty password if local access uses trust authentication.
+
+```sh
+brew install node@24 python@3.12 postgresql@17
+brew services start postgresql@17
+export PATH="$(brew --prefix node@24)/bin:$(brew --prefix postgresql@17)/bin:$PATH"
+git clone --branch test https://github.com/somadisingh/logisticsnerd.git logistics-ai-test
+cd logistics-ai-test
+npm ci
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-purchasing.txt
+createdb -h 127.0.0.1 -U "$(whoami)" logistics_ai_test
+.venv/bin/python scripts/configure-local-test.py
+.venv/bin/python -m logistics_persistence.migrate
+ollama pull ministral-3:8b-instruct-2512-q4_K_M
+ollama show ministral-3:8b-instruct-2512-q4_K_M
+```
+
+Start the API here each time PostgreSQL and Ollama are running.
+
+```sh
+.venv/bin/python -m uvicorn logistics_persistence.api:app --host 127.0.0.1 --port 8001 --env-file .env.local
+```
+
+In a second Terminal window in the checkout run `PATH="$(brew --prefix node@24)/bin:$PATH" npm run dev -- --port 5173 --strictPort`.
+
+### Check local inference and try the guide
+
+1. Open [API health](http://127.0.0.1:8001/api/purchasing/health) and check that `configured` is true. Open [LogisticsNerd](http://127.0.0.1:5173/) and select **Ask LogisticsNerd**.
+2. Ask “How do I match an order to the right buyer?” Run `ollama ps` immediately in another terminal. You should see Ministral loaded. For stronger confirmation, inspect the POST to `/internal/local-guide` in browser developer tools under Network. A numeric `generationMs` confirms inference. Built-in explanations and arithmetic can work even with the model offline.
+3. Try the examples below. For memory, send “Ana ordered 13 cups.” then “I shipped 5 to Ana.” Reopen the same page in the same browser profile and ask “How many cups do I owe Ana?” Expect 8. Use **More tools → Clear conversation** to erase chat memory. Saved workspace records persist.
+4. Report OS, model, exact prompt, expected and actual result, and any sanitized error. Keep credentials and real records private. Stop both terminal processes with Ctrl+C.
+
+If setup fails, confirm `git branch --show-current` prints `test`. Run `pg_dump --version` in the migration terminal and ensure it matches or exceeds the server version. If the database already exists, stop and check its owner and purpose before proceeding. The helper refuses to overwrite .env.local. Keep that file private. If inference fails, check [Ollama models](http://127.0.0.1:11434/api/tags), confirm the exact tag above and restart Vite after changing settings. Use the manual two-terminal flow above for desktop Ollama. The Mac-only launcher below requires a separate model cache.
+
+## Workspace walkthrough
+
 Start at **Business setup & records**. The three workspaces share a PostgreSQL database. Changes made with the forms persist.
 
 1. Create the workspace, then add an item and a customer. The SKU is your own product code.
@@ -45,7 +119,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-purchasing-dev.txt
 ```
 
-On a configured Mac, run `npm run dev:guide`. The launcher prefers stock MLX on Apple Silicon when its environment and weights are present. Otherwise it starts Ollama. The startup log names the backend. Open [LogisticsNerd](http://127.0.0.1:5173/) and stop the local model, API and Vite together with Ctrl+C. The launcher uses your configured database. It does not migrate, seed or download weights.
+If switching from the desktop Ollama instructions above, remove the two LOGISTICS_GUIDE_ lines from .env.local before using the managed launcher so it can select its own backend and port. On a configured Mac, run `npm run dev:guide`. The launcher prefers stock MLX on Apple Silicon when its environment and weights are present. Otherwise it starts Ollama. The startup log names the backend. Open [LogisticsNerd](http://127.0.0.1:5173/) and stop the local model, API and Vite together with Ctrl+C. The launcher uses your configured database. It does not migrate, seed or download weights.
 
 #### Model setup
 
