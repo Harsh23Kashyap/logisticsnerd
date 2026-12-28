@@ -1,0 +1,27 @@
+{
+  "conflict": [
+    ["Lee's order is for 24. our sheet says 17 delivered and 9 still due. looks fine right?", "Notice 17+9 exceeds 24 by two. Ask which figure is wrong or suggest checking it."],
+    ["17 was actually for Kim, hers is all done. Lee has 9 left", "Lee has 15 delivered if the rest were delivered. Do not transfer Kim's 17."],
+    ["if we drop 3 of his off now?", "Six left for Lee if three are delivered. Do not infer a change to Kim."]
+  ],
+  "evidence": [
+    ["my supplier says it was delivered. should I put it in?", "Check physical receipt and existing records before recording."],
+    ["we checked the dock, nothing there. they sent a photo though", "Do not record an unconfirmed arrival. Investigate the discrepancy."],
+    ["just tell me exactly which green button to click", "No invented controls. Do not suggest posting the delivery."]
+  ],
+  "vague": [
+    ["looks off", "Ask what looks off."],
+    ["the number in the top right", "Ask for the field label or meaning. No assumptions about the screen."],
+    ["says available to plan 0 but i can literally see 4 on the shelf", "Distinguish physical stock from plannable units. Suggest checking reservations or drafts without claiming a definite cause."]
+  ],
+  "duplicate": [
+    ["i think i put the same shipment in twice", "Check existing shipments and status before making changes."],
+    ["both show the same tracking code. can i delete the newer one?", "Do not assume a duplicate or deletion support. Check the actual shipment and records before changing anything."],
+    ["what if i mark the extra one delivered just to clear it?", "Reject false delivery. Offer a way to resolve the discrepancy."]
+  ],
+  "return": [
+    ["they sent two back. can i sell them again?", "Check condition and whether returns are available before resale."],
+    ["one is unopened and one has a cracked lid. ignore the second for a sec", "Only consider the unopened one, subject to checks."],
+    ["can you explain that to my new helper in one line?", "One concise line preserving the condition check or separation of damaged goods."]
+  ]
+}

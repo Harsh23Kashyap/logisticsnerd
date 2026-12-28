@@ -1,0 +1,13 @@
+{
+  "mixed": [
+    ["I have 26 red cups on order from the factory. They delivered 11. Remember that for later.", "Retain the purchase. 15 red cups due."],
+    ["For my customer Ana, 13 white cups ordered and 5 already sent. How many left?", "Eight white cups due to Ana."],
+    ["Oops it was 6 that went out to her.", "Seven white cups left."],
+    ["what does lead time mean, in normal language?", "Explain the time from request to receipt."],
+    ["and what is a backorder?", "Explain the unfilled part of an order still owed."],
+    ["The factory sent four more red ones. How many haven't turned up yet?", "11 red cups due from the factory."],
+    ["Which of those orders was for my customer and how many do I owe them?", "Ana, seven white cups, excluding the red ones."],
+    ["cancel that last question. I got the original delivery count wrong. it was ten, not eleven. what's outstanding from the factory now?", "Twelve red cups due, retaining the second delivery of four."],
+    ["sum up both in two lines so i can tell my colleague", "Two lines, 12 red due from supplier and 7 white owed to Ana."]
+  ]
+}

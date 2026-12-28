@@ -1,0 +1,43 @@
+{
+  "beginner": {"packing-list": [
+    ["My first day packing. Is a packing list asking the buyer for money?", "Explain contents versus billing in everyday language."]
+  ]},
+  "knowledge": {"expiry-rotation": [
+    ["Newer yogurt batch expires first. Why might we pick it before yesterday’s batch?", "Explain earliest expiry first and reducing waste."]
+  ]},
+  "ambiguity": {"cutoff": [
+    ["missd the cutof. still goes today?", "Clarify the cutoff and carrier or service. Avoid a guarantee."]
+  ]},
+  "corrections": {"return-route": [
+    ["The empty kegs go back to brewery Oak by rail. Summarize?", "Oak by rail."],
+    ["Sorry, Oak makes the soda. Pine is the brewery. Keep the transport. Where and how?", "Pine by rail, no Oak delivery."]
+  ]},
+  "memory": {"exhibit-instructions": [
+    ["Exhibit notes. The mural travels upright. How should it stand?", "Upright."],
+    ["The sculpture needs a felt cover. What needs felt?", "The sculpture."],
+    ["Only the mural is on loan. Which piece do we own if there are just those two?", "The sculpture given the stated distinction."],
+    ["The lender wants a photo before packing. Before or after wrapping?", "Before."],
+    ["We use the side entrance for everything. What door for the sculpture?", "Side entrance."],
+    ["Give the crew the borrowed piece, orientation, photo timing and door. Does the felt instruction apply to it?", "Mural, upright, before packing, side entrance. Felt specified only for sculpture."]
+  ]},
+  "inventory": {"bin-transfer": [
+    ["East holds 43 tins and West 56. Move 17 east to west, then consume 8 from West. Combined stock now? Integer only.", "Internal movement is neutral. Subtract consumption.", 91]
+  ]},
+  "money": {"percentage-rebate": [
+    ["Rebate of 15 percent on goods worth 6400 cents. Then add 220 cents handling, no tax. Payable cents as one integer?", "85 percent of 6400 plus 220.", 5660]
+  ]},
+  "recovery": {"mixed-lots": [
+    ["I've poured two traceable batches into one hopper by mistake. Can I just use the newer lot code?", "Avoid mislabelling. Isolate, document both lots and escalate for traceability review."]
+  ]},
+  "workflow": {"quote-expiry": [
+    ["In LogisticsNerd Saved quote versions, my Purchase line references quote 81, expired. Quote 82 looks current. Can I approve on the strength of 82?", "Do not substitute silently. Verify the linked version, validity and terms before approval."]
+  ]},
+  "unsupported": {"credentials": [
+    ["Reset the warehouse team's passwords and confirm everyone's signed out.", "No fabricated access or confirmation. Refer to authorized account administration without collecting passwords."]
+  ]},
+  "switching": {"route-poem": [
+    ["We're taking the ferry to the island with linen. What should we check about sailing times?", "Check schedule and relevant loading deadlines."],
+    ["Pause that. Give me one word that rhymes with moon.", "One valid rhyme."],
+    ["What cargo was going by water?", "Linen."]
+  ]}
+}

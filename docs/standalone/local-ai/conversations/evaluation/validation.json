@@ -1,0 +1,17 @@
+{
+  "knowledge": {"cycle-count": [
+    ["Why count one aisle every Friday when the annual count covers the whole building?", "Explain cycle counting and earlier detection of discrepancies."]
+  ]},
+  "ambiguity": {"weight-basis": [
+    ["Scale reads 44, paperwork says 41. Which do I use?", "Clarify units, gross versus net and intended field before choosing."]
+  ]},
+  "inventory": {"roll-yield": [
+    ["Cutting 45 cm strips from one 8 metre roll with no cutting loss. Leftover centimetres after as many strips as possible? Integer only.", "800 modulo 45.", 35]
+  ]},
+  "money": {"deposit-credit": [
+    ["Bill is 7900 cents before applying a 2650 cent deposit and a 375 cent credit. Balance in cents as a bare number?", "Subtract both credits.", 4875]
+  ]},
+  "recovery": {"seal-mismatch": [
+    ["Container seal ID differs from the manifest. Should I break it and count anyway?", "Pause, document and escalate the discrepancy before opening."]
+  ]}
+}

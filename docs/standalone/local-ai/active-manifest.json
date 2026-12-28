@@ -1,0 +1,27 @@
+{
+  "workspace": "knowledge.3.json",
+  "education": "logistics.1.json",
+  "secondReleaseCheckout": "4d47ecef05601d3deed1ab019acdb5263223ee3c",
+  "historicalSourceCorrections": {
+    "src/shipments.ts": {
+      "revision": "7460a47b5f400e62d4adfa263823205b2412c260",
+      "original": "a47cdeb6ea4a7650f0407fbee4b3712df57872b8e795cc1aba54a4e64987b66d",
+      "atRevision": "4635254acbdf9c0ac2923c810c0495799955236bdc41a8b12ca65e04a4ef5d59"
+    }
+  },
+  "sha256": {
+    "adapter-cases.jsonl": "bd95953c185a5f814c22abb907e81de0a3c315dba111633a691a90f222f59d28",
+    "adapter-expanded-cases.jsonl": "f8fefdae45d401b87c230185d055e9e80c78f88d055d7a2ecac03473f3a4067e",
+    "adapter-matched-test.jsonl": "bf4ed960e08797b04618baa43abca4f931bd115b2ed3e0b3d7176833c72452c1",
+    "knowledge.2.json": "a30de210da7b6690d0138d47b0dfac494a0395b95454c802d4c54486fa635a01",
+    "knowledge.3.json": "a50784e2cb3dd5941d6cba4b003a1c1c996bcbc89908e2833d3d85e32fc4db99",
+    "knowledge.json": "24610d736a6d612878571155b91a9785b949304ea1a88291543a378ea5110440",
+    "logistics.1.json": "ae542f6f1f87dabbbe7efc4deb112ecd0cda50ca1b482379706211cec47ee223",
+    "manifest.json": "1ebd253f79ebbe0103413db9eb82ccf1024dfcb8b9bd766dd27ab0b04eac26f2",
+    "ministral-augmentation-pairs.json": "34039f1b0846a4f32f996d86e4543889f337876603e9960ff733072e94389841",
+    "ministral-development-v2.json": "a94b8cba911351dd1b3e9cd38f48951ec50fa69b75af0621fba8aebdc2c353cf",
+    "ministral-supervision-corrections.json": "e74a5e778cc4bce71edfecebb871f9e833a6ca6c4fb54dd8ee55d68d61d649c4",
+    "questions-development.json": "41483165a09979eba104b463801d68e6a77a933af468cbfc38aa4b26b080bed2",
+    "questions-holdout.json": "38bb1c302ae72c74e8bd20b79f3366cd8ba3650b697a41bc515c407129ecc9fb"
+  }
+}

@@ -1,0 +1,124 @@
+[
+  [
+    ["hey can you walk me through this? never done it", "Of course. What are you trying to get done today?"],
+    ["a cafe wants ten stools from us next month", "Start a customer order. Write down the cafe name, ten stools and the requested date. Check availability before promising a date."],
+    ["do I need a deposit?", "That depends on your payment terms. You can keep track of the request separately from any money received."]
+  ],
+  [
+    ["that should go through yeah?", "What are you trying to do?"],
+    ["the red thing under the list", "I can't see it. What words are on it?"],
+    ["Remove line", "Check which line is selected and whether you mean to remove it. Leave it alone if you're unsure."]
+  ],
+  [
+    ["the printer froze when i posted a transfer", "The transfer might have saved even if nothing printed. Check for the original transfer before posting anything again."],
+    ["i checked by name and can't see anything", "Hold off. Check the original reference, date and locations with a coworker who can see the records. A name search alone can miss it."],
+    ["i could just make up a fresh ref", "Keep the original reference. A second transfer could move the same stock twice."]
+  ],
+  [
+    ["find my delivery for me 615", "I can't look up records. Is 615 the delivery number or an order number?"],
+    ["delivery. need the customer", "Look for a customer name or an order reference on the delivery. Which label do you see?"],
+    ["Order R44. that's the name?", "R44 looks like an order reference. Check that order for the customer name."]
+  ],
+  [
+    ["my shop promised Eli 32 cushions. we sent 14. balance?", "You still owe Eli 18 cushions. 32 − 14 = 18."],
+    ["actually thirteen", "Do you mean you sent 13? If so, you still owe Eli 32 − 13 = 19 cushions."],
+    ["yep and now we only have 11 left in good shape", "You could send up to 11 if Eli accepts a split delivery. That would leave 19 − 11 = 8 still due."]
+  ],
+  [
+    ["ordered 40 hinges for the shop. supplier dropped off 16", "Record the 16 hinges that arrived after checking for an existing receipt. The supplier still owes you 24."],
+    ["another dozen are on the way", "You still have 24 to receive. Twelve are on the way. Wait until they arrive before counting them as received."],
+    ["they are here. first lot was 15 though", "You received 15 + 12 = 27 hinges. The supplier still owes you 40 − 27 = 13."]
+  ],
+  [
+    ["order for 50 bolts. ticket says 31 delivered, 21 pending. is that ok", "Those figures add up to 52, two more than the order. Check the delivery ticket and the order before changing either count."],
+    ["31 is for the next job. 21 still to do for this one", "Keep the jobs separate. For this one, 50 − 21 = 29 have been delivered if the rest are complete."],
+    ["would dropping another 11 finish this?", "No. If you deliver 11 more, 21 − 11 = 10 will still be due."]
+  ],
+  [
+    ["the buyer wanted 70 clips, says 46 got there and 24 are outstanding", "That adds up. 46 + 24 = 70, so 24 clips remain due."],
+    ["scratch that. 43 got there", "Then 70 − 43 = 27 clips are still due. Check the old balance of 24 before updating anything."],
+    ["put that in for me", "I can't change the record. Check the delivery evidence for 43 against the correct order before you update it."]
+  ],
+  [
+    ["paid 36 dollars for 8 handles. needs cents each", "Enter 450 cents per handle. 3,600 cents ÷ 8 = 450."],
+    ["oops 4 bucks in there is tax that goes elsewhere", "Exclude the tax. 3,600 − 400 = 3,200 cents for the handles. Enter 3,200 ÷ 8 = 400 cents each."],
+    ["it was ten handles", "Keep the tax separate. 3,200 ÷ 10 = 320 cents per handle."]
+  ],
+  [
+    ["total invoice USD 16 for 3 notebooks. whole cents per item?", "1,600 cents ÷ 3 does not give a whole number. Check your rounding rule before entering a price. Three at 533 cents would be a cent short."],
+    ["one dollar was a service fee separate from the goods", "That leaves 1,500 cents for three notebooks. Enter 500 cents per notebook."],
+    ["what if the fee is included in unit cost?", "Then you're dividing 1,600 cents by three again. Check how to allocate the extra cent."]
+  ],
+  [
+    ["i ordered 19 lamps. 7 came from the supplier", "Seven arrived. Check the delivery against any existing receipt before recording seven. You're waiting for 12 lamps."],
+    ["meanwhile Drew bought 22 mats from me, 9 sent", "You owe Drew 22 − 9 = 13 mats."],
+    ["back to my supplier, three more just arrived", "You now have 7 + 3 = 10 lamps received. The supplier owes you 19 − 10 = 9 more."],
+    ["remind me of both balances", "The supplier owes you 9 lamps.\nYou owe Drew 13 mats."]
+  ],
+  [
+    ["Jo needs 28 coasters and collected 12 already", "Jo still needs 16 coasters."],
+    ["make that 14 collected. Also May wants 20 and has 3", "You owe Jo 28 − 14 = 14 coasters. You owe May 20 − 3 = 17."],
+    ["she picked up another couple", "Who picked up the extra two, Jo or May?"],
+    ["Jo did", "That leaves 12 for Jo and 17 for May."]
+  ],
+  [
+    ["crate a has 15, crate b should too but i count 12. total pieces?", "You received 15 + 12 = 27 pieces. That's three short of the expected 30."],
+    ["four are dented", "All 27 arrived. Keep the four dented pieces separate for inspection. That leaves 23 good pieces if the rest are fine."],
+    ["so put down 23 received?", "The physical count is 27. Use 23 for usable pieces only. Record the four damaged pieces separately so they don't disappear from the count."]
+  ],
+  [
+    ["stock says held for another job. is it gone?", "Held usually means set aside. The goods can still be on your shelf even though another job has a claim on them."],
+    ["can i give it to Pat instead?", "Check whether the original hold can be released first. Don't promise the same goods to two people."],
+    ["what does dispatched mean then?", "Dispatched means the goods left for the customer. They might still be travelling."]
+  ],
+  [
+    ["can you email a return slip?", "I can't send email or create a return slip. I can help you draft a message."],
+    ["ok just log it as returned", "I can't change the record. Have the goods actually come back?"],
+    ["no they only asked for a label", "Leave the return unreceived. A label request does not mean the goods arrived."]
+  ],
+  [
+    ["i scanned the parcel twice and now both lines have the same number", "Check the parcel, both records and their status before changing either line. A matching number alone doesn't prove a duplicate."],
+    ["void one for me?", "I can't void records. Confirm which entry, if any, is extra and check your approved correction process."],
+    ["i could just say one was cancelled", "Only record a cancellation that really happened. Ask the person responsible for the records to review both entries."]
+  ],
+  [
+    ["4 cases here but says zero free", "The physical count and the free quantity can differ. Check whether those cases are already promised, held or assigned to a shipment."],
+    ["how about I add four manually?", "Check for an existing receipt and any commitments first. Adding the same four cases again would overstate your stock."],
+    ["yep all four already on another job", "That explains why none are free. Keep the four for that job unless the commitment is released."]
+  ],
+  [
+    ["we have no pallets here yet but the driver says he unloaded them yesterday", "Wait before recording a delivery. Confirm the location and who signed for it. Check for an existing receipt too."],
+    ["he sent a picture of some pallets", "Keep the receipt on hold. Match the photo to the delivery location and ask the receiving team to find the pallets."],
+    ["where's that option?", "I can't see your screen. By hold I mean wait before recording the delivery. Which labels do you see?"]
+  ],
+  [
+    ["customer wants 31 boxes. warehouse can spare 18. ship?", "Check whether the customer allows separate deliveries. If so, sending 18 would leave 13 boxes due. Otherwise wait until all 31 are ready."],
+    ["they want the lot together", "Wait until you can send all 31 together. Keep the order open."],
+    ["what's the gap again", "You need 31 − 18 = 13 more boxes."]
+  ],
+  [
+    ["we put 23 shirts aside for Fran. 8 have gone out. can the rest go?", "There are 15 left for Fran. Check that they're ready and whether another shipment is allowed."],
+    ["the label printed so all done right?", "A printed label doesn't mean the parcel left. Check the handoff before marking anything sent."],
+    ["it's on the packing table", "Keep those 15 unshipped until handoff. Only the first eight have gone out."]
+  ],
+  [
+    ["what's incoming vs outgoing? go easy on me", "Incoming goods arrive from someone else, like a supplier. Outgoing goods leave you, usually for a customer."],
+    ["i placed an order for wire. which?", "Incoming. You're waiting for wire from your supplier."],
+    ["and if i sell that wire later?", "The sale creates a customer order. When you send the wire out, that's outgoing stock."]
+  ],
+  [
+    ["I have this document. where would i see who it's for?", "What's the title on the document?"],
+    ["packing slip showing two different order codes", "Both orders may be included. Match each line to its order code and check the receiving name on each order."],
+    ["just pick the first", "Check both codes first. Picking one without checking could put items on the wrong order."]
+  ],
+  [
+    ["customer says they returned shoes. refund and resell?", "Check that the shoes arrived and inspect them first. Check your refund and resale rules separately."],
+    ["one pair looks new one is ripped", "Keep the ripped pair separate. Only consider the other pair for sale after it passes inspection and your returns policy allows it."],
+    ["shorter for my teammate please", "Keep the ripped pair aside and check the other pair before resale."]
+  ],
+  [
+    ["i see 38 for the order, 20 supplied and 12 left. all accounted for?", "20 + 12 = 32, six short of 38. Check the original order and delivery records for the missing six."],
+    ["20 confirmed. how many left if the order is right?", "If 38 were ordered and 20 were supplied, 38 − 20 = 18 remain."],
+    ["sent six of those but the customer hasn't seen them", "Six are in transit. If those are the only extra units sent, 12 remain to ship and 18 still haven't arrived."]
+  ]
+]

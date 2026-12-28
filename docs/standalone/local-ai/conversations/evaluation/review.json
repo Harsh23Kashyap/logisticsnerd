@@ -1,0 +1,24 @@
+{
+  "reviewer": "Codex (initial development assessment)",
+  "sha256": "d2de485cf70922a540c3442c14400c473e09b64affda6129c4896ba90db5d4ca",
+  "scores": {
+    "bin-labels.1": "ok",
+    "cross-dock.1": "Misses the required cross-docking concept and labels the same-mode transfer transloading.",
+    "temperature.1": "Asks about the item but omits duration, temperature and storage requirements.",
+    "pickup-day.1": "Turns a single pickup into a recurring Thursday schedule.",
+    "pickup-day.2": "ok",
+    "dock-assignments.1": "ok",
+    "dock-assignments.2": "ok",
+    "dock-assignments.3": "Changes dusk to sunset.",
+    "dock-assignments.4": "ok",
+    "dock-assignments.5": "Invents a 7:30 PM closing time and substitutes sunset for dusk.",
+    "kit-capacity.1": "Claims ten kits and the wrong limiting component.",
+    "storage-days.1": "Correct amount, but violates the integer-only request.",
+    "swapped-labels.1": "Visibility and photos do not establish which contents belong to each recipient.",
+    "sku-conflict.1": "Promises uniqueness without catalog access and omits the name check.",
+    "camera.1": "ok",
+    "packaging-weather.1": "ok",
+    "packaging-weather.2": "ok",
+    "packaging-weather.3": "ok"
+  }
+}

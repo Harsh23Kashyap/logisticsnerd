@@ -1,0 +1,158 @@
+{
+  "scores": {
+    "development": {
+      "total": 18,
+      "both_ok": [
+        "bin-labels.1",
+        "temperature.1",
+        "pickup-day.1",
+        "pickup-day.2",
+        "sku-conflict.1",
+        "camera.1",
+        "packaging-weather.1",
+        "packaging-weather.2",
+        "packaging-weather.3"
+      ],
+      "different_ok_flags": [
+        "cross-dock.1",
+        "dock-assignments.1",
+        "dock-assignments.2",
+        "dock-assignments.3",
+        "dock-assignments.4",
+        "dock-assignments.5"
+      ],
+      "evidence_check": [
+        "bin-labels.1",
+        "pickup-day.2",
+        "dock-assignments.1",
+        "dock-assignments.2",
+        "dock-assignments.4",
+        "camera.1",
+        "packaging-weather.1",
+        "packaging-weather.2",
+        "packaging-weather.3"
+      ]
+    },
+    "mlx": {
+      "total": 19,
+      "both_ok": [],
+      "different_ok_flags": [
+        "return-route.1",
+        "return-route.2",
+        "exhibit-instructions.1",
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "exhibit-instructions.6",
+        "credentials.1",
+        "route-poem.1"
+      ],
+      "evidence_check": [],
+      "inferences": 19,
+      "median_ms": 2296,
+      "restored": true,
+      "corrected": false,
+      "retained": false,
+      "cleared": true,
+      "gained": [],
+      "lost": [
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "packing-list.1",
+        "return-route.1",
+        "route-poem.2",
+        "route-poem.3"
+      ]
+    },
+    "ollama": {
+      "total": 19,
+      "both_ok": [],
+      "different_ok_flags": [
+        "cutoff.1",
+        "exhibit-instructions.1",
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "exhibit-instructions.6",
+        "credentials.1",
+        "route-poem.1",
+        "route-poem.2",
+        "route-poem.3"
+      ],
+      "evidence_check": [],
+      "inferences": 19,
+      "median_ms": 542,
+      "restored": true,
+      "corrected": false,
+      "retained": false,
+      "cleared": true,
+      "gained": [],
+      "lost": [
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "packing-list.1",
+        "return-route.1",
+        "route-poem.2",
+        "route-poem.3"
+      ]
+    },
+    "coach": {
+      "total": 19,
+      "both_ok": [
+        "packing-list.1",
+        "expiry-rotation.1",
+        "cutoff.1",
+        "exhibit-instructions.1",
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "exhibit-instructions.6",
+        "credentials.1",
+        "route-poem.1",
+        "route-poem.2"
+      ],
+      "different_ok_flags": [
+        "return-route.1",
+        "bin-transfer.1",
+        "mixed-lots.1",
+        "quote-expiry.1",
+        "route-poem.3"
+      ],
+      "evidence_check": [
+        "packing-list.1",
+        "return-route.1",
+        "exhibit-instructions.2",
+        "exhibit-instructions.3",
+        "exhibit-instructions.4",
+        "exhibit-instructions.5",
+        "route-poem.2",
+        "route-poem.3"
+      ]
+    }
+  },
+  "arithmetic": {
+    "total": 200,
+    "failures": []
+  },
+  "inference": {
+    "direct": [],
+    "work": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  }
+}

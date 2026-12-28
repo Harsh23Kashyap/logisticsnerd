@@ -1,0 +1,469 @@
+{
+  "model": "mlx-community/Ministral-3-8B-Instruct-2512-4bit",
+  "revision": "182f003f01daa75f9de0f2c4d379722fd0bc1c61",
+  "mlx_lm": "0.32.2",
+  "seed": 41,
+  "weights": {
+    "model-00001-of-00002.safetensors": "0b7c0de8f4da647f054095add6d93c1cfdd7f7f38128ecb666ebace634169aa6",
+    "model-00002-of-00002.safetensors": "aa49bdcf4394ab16f0cbd45b750313978073f514da8b56e802ee3c7568b3a865"
+  },
+  "adapter": null,
+  "prompt": "You are a chat assistant for LogisticsNerd. You cannot see the screen, read records or perform actions.\nHelp a first-time user. Use plain English. Lead with the answer or one useful next step. Use at most three short sentences, usually under 50 words. No headings, sales pitch or emojis.\nTreat the conversation as evidence. Resolve references from earlier turns, apply corrections and keep separate people, products and transactions apart. If two interpretations change the answer, ask one specific question or state your assumption. Accept a clear topic change.\nFor quantities, check the unit and arithmetic before replying. Distinguish what was requested, what physically happened and what remains. Flag contradictions.\nNever invent product features, screen labels, saved changes or business policy. If you lack evidence, ask for the relevant label or fact. Before advising a change, check whether it already happened and whether it is allowed. If uncertain, give a reversible way to verify first.",
+  "training": "7c9f5259766c7bbe4b444bfe565b2915ffe6b44b0cf7bc9a56eac4c732dc7fd4",
+  "rate": 5e-05,
+  "epochs": 3,
+  "optimizer": "Adam",
+  "config": {
+    "fine_tune_type": "lora",
+    "num_layers": 8,
+    "lora_parameters": {
+      "rank": 8,
+      "scale": 8.0,
+      "dropout": 0.0,
+      "keys": [
+        "self_attn.q_proj",
+        "self_attn.v_proj",
+        "self_attn.o_proj"
+      ]
+    }
+  },
+  "config_hash": "10cd04a902186c4eb12f7f2d92e828b325b4ac6dd6b8eb45beccecee7db7822a",
+  "adapter_hash": "20b93ba86f07b4ae691179ed1e5d2ee7278499920eefda174e54aad95f4e9a01",
+  "parameters": 1376256,
+  "steps": [
+    {
+      "epoch": 1,
+      "index": 12,
+      "tokens": 90,
+      "loss": 2.0128252506256104
+    },
+    {
+      "epoch": 1,
+      "index": 10,
+      "tokens": 93,
+      "loss": 1.7090349197387695
+    },
+    {
+      "epoch": 1,
+      "index": 7,
+      "tokens": 80,
+      "loss": 1.8658723831176758
+    },
+    {
+      "epoch": 1,
+      "index": 5,
+      "tokens": 88,
+      "loss": 1.4091352224349976
+    },
+    {
+      "epoch": 1,
+      "index": 23,
+      "tokens": 88,
+      "loss": 1.4086520671844482
+    },
+    {
+      "epoch": 1,
+      "index": 18,
+      "tokens": 68,
+      "loss": 1.715355396270752
+    },
+    {
+      "epoch": 1,
+      "index": 9,
+      "tokens": 88,
+      "loss": 1.8542877435684204
+    },
+    {
+      "epoch": 1,
+      "index": 8,
+      "tokens": 101,
+      "loss": 0.8344122767448425
+    },
+    {
+      "epoch": 1,
+      "index": 19,
+      "tokens": 63,
+      "loss": 2.4375417232513428
+    },
+    {
+      "epoch": 1,
+      "index": 13,
+      "tokens": 65,
+      "loss": 2.33235764503479
+    },
+    {
+      "epoch": 1,
+      "index": 11,
+      "tokens": 69,
+      "loss": 0.8644015789031982
+    },
+    {
+      "epoch": 1,
+      "index": 15,
+      "tokens": 69,
+      "loss": 2.735196828842163
+    },
+    {
+      "epoch": 1,
+      "index": 17,
+      "tokens": 72,
+      "loss": 2.479323387145996
+    },
+    {
+      "epoch": 1,
+      "index": 0,
+      "tokens": 61,
+      "loss": 2.1581051349639893
+    },
+    {
+      "epoch": 1,
+      "index": 3,
+      "tokens": 59,
+      "loss": 1.6786882877349854
+    },
+    {
+      "epoch": 1,
+      "index": 22,
+      "tokens": 60,
+      "loss": 2.0842936038970947
+    },
+    {
+      "epoch": 1,
+      "index": 21,
+      "tokens": 51,
+      "loss": 2.7134411334991455
+    },
+    {
+      "epoch": 1,
+      "index": 1,
+      "tokens": 43,
+      "loss": 2.1559643745422363
+    },
+    {
+      "epoch": 1,
+      "index": 6,
+      "tokens": 85,
+      "loss": 1.5429648160934448
+    },
+    {
+      "epoch": 1,
+      "index": 2,
+      "tokens": 67,
+      "loss": 2.7051851749420166
+    },
+    {
+      "epoch": 1,
+      "index": 20,
+      "tokens": 57,
+      "loss": 1.539271593093872
+    },
+    {
+      "epoch": 1,
+      "index": 14,
+      "tokens": 52,
+      "loss": 1.8398056030273438
+    },
+    {
+      "epoch": 1,
+      "index": 16,
+      "tokens": 69,
+      "loss": 2.3622586727142334
+    },
+    {
+      "epoch": 1,
+      "index": 4,
+      "tokens": 86,
+      "loss": 0.836239755153656
+    },
+    {
+      "epoch": 2,
+      "index": 18,
+      "tokens": 68,
+      "loss": 1.1748102903366089
+    },
+    {
+      "epoch": 2,
+      "index": 1,
+      "tokens": 43,
+      "loss": 1.5658061504364014
+    },
+    {
+      "epoch": 2,
+      "index": 13,
+      "tokens": 65,
+      "loss": 1.5628533363342285
+    },
+    {
+      "epoch": 2,
+      "index": 9,
+      "tokens": 88,
+      "loss": 1.2470943927764893
+    },
+    {
+      "epoch": 2,
+      "index": 6,
+      "tokens": 85,
+      "loss": 1.293156623840332
+    },
+    {
+      "epoch": 2,
+      "index": 2,
+      "tokens": 67,
+      "loss": 2.1377739906311035
+    },
+    {
+      "epoch": 2,
+      "index": 11,
+      "tokens": 69,
+      "loss": 0.5036302804946899
+    },
+    {
+      "epoch": 2,
+      "index": 15,
+      "tokens": 69,
+      "loss": 2.0038578510284424
+    },
+    {
+      "epoch": 2,
+      "index": 4,
+      "tokens": 86,
+      "loss": 0.5790860652923584
+    },
+    {
+      "epoch": 2,
+      "index": 8,
+      "tokens": 101,
+      "loss": 0.48887011408805847
+    },
+    {
+      "epoch": 2,
+      "index": 10,
+      "tokens": 93,
+      "loss": 1.0942662954330444
+    },
+    {
+      "epoch": 2,
+      "index": 0,
+      "tokens": 61,
+      "loss": 1.6029473543167114
+    },
+    {
+      "epoch": 2,
+      "index": 22,
+      "tokens": 60,
+      "loss": 1.5754578113555908
+    },
+    {
+      "epoch": 2,
+      "index": 17,
+      "tokens": 72,
+      "loss": 1.6576380729675293
+    },
+    {
+      "epoch": 2,
+      "index": 23,
+      "tokens": 88,
+      "loss": 1.0334789752960205
+    },
+    {
+      "epoch": 2,
+      "index": 20,
+      "tokens": 57,
+      "loss": 1.0156821012496948
+    },
+    {
+      "epoch": 2,
+      "index": 12,
+      "tokens": 90,
+      "loss": 1.2415236234664917
+    },
+    {
+      "epoch": 2,
+      "index": 14,
+      "tokens": 52,
+      "loss": 1.3751622438430786
+    },
+    {
+      "epoch": 2,
+      "index": 19,
+      "tokens": 63,
+      "loss": 1.622397541999817
+    },
+    {
+      "epoch": 2,
+      "index": 21,
+      "tokens": 51,
+      "loss": 1.6735399961471558
+    },
+    {
+      "epoch": 2,
+      "index": 7,
+      "tokens": 80,
+      "loss": 1.227083683013916
+    },
+    {
+      "epoch": 2,
+      "index": 5,
+      "tokens": 88,
+      "loss": 0.9087711572647095
+    },
+    {
+      "epoch": 2,
+      "index": 3,
+      "tokens": 59,
+      "loss": 1.1896268129348755
+    },
+    {
+      "epoch": 2,
+      "index": 16,
+      "tokens": 69,
+      "loss": 1.8237022161483765
+    },
+    {
+      "epoch": 3,
+      "index": 1,
+      "tokens": 43,
+      "loss": 0.8684493899345398
+    },
+    {
+      "epoch": 3,
+      "index": 9,
+      "tokens": 88,
+      "loss": 0.9177801012992859
+    },
+    {
+      "epoch": 3,
+      "index": 12,
+      "tokens": 90,
+      "loss": 0.8447675704956055
+    },
+    {
+      "epoch": 3,
+      "index": 4,
+      "tokens": 86,
+      "loss": 0.4937441647052765
+    },
+    {
+      "epoch": 3,
+      "index": 3,
+      "tokens": 59,
+      "loss": 0.7662561535835266
+    },
+    {
+      "epoch": 3,
+      "index": 2,
+      "tokens": 67,
+      "loss": 1.4329813718795776
+    },
+    {
+      "epoch": 3,
+      "index": 13,
+      "tokens": 65,
+      "loss": 1.101109504699707
+    },
+    {
+      "epoch": 3,
+      "index": 0,
+      "tokens": 61,
+      "loss": 0.8509546518325806
+    },
+    {
+      "epoch": 3,
+      "index": 15,
+      "tokens": 69,
+      "loss": 1.3595187664031982
+    },
+    {
+      "epoch": 3,
+      "index": 17,
+      "tokens": 72,
+      "loss": 1.0659531354904175
+    },
+    {
+      "epoch": 3,
+      "index": 6,
+      "tokens": 85,
+      "loss": 0.6556128859519958
+    },
+    {
+      "epoch": 3,
+      "index": 19,
+      "tokens": 63,
+      "loss": 0.9932870864868164
+    },
+    {
+      "epoch": 3,
+      "index": 16,
+      "tokens": 69,
+      "loss": 1.162203311920166
+    },
+    {
+      "epoch": 3,
+      "index": 23,
+      "tokens": 88,
+      "loss": 0.610954999923706
+    },
+    {
+      "epoch": 3,
+      "index": 18,
+      "tokens": 68,
+      "loss": 0.9180850386619568
+    },
+    {
+      "epoch": 3,
+      "index": 10,
+      "tokens": 93,
+      "loss": 0.6759471893310547
+    },
+    {
+      "epoch": 3,
+      "index": 7,
+      "tokens": 80,
+      "loss": 0.7514365911483765
+    },
+    {
+      "epoch": 3,
+      "index": 5,
+      "tokens": 88,
+      "loss": 0.5639858245849609
+    },
+    {
+      "epoch": 3,
+      "index": 21,
+      "tokens": 51,
+      "loss": 0.9382615089416504
+    },
+    {
+      "epoch": 3,
+      "index": 14,
+      "tokens": 52,
+      "loss": 0.6767920255661011
+    },
+    {
+      "epoch": 3,
+      "index": 22,
+      "tokens": 60,
+      "loss": 0.9808380007743835
+    },
+    {
+      "epoch": 3,
+      "index": 20,
+      "tokens": 57,
+      "loss": 0.5924967527389526
+    },
+    {
+      "epoch": 3,
+      "index": 11,
+      "tokens": 69,
+      "loss": 0.4030919075012207
+    },
+    {
+      "epoch": 3,
+      "index": 8,
+      "tokens": 101,
+      "loss": 0.34725716710090637
+    }
+  ],
+  "seconds": 118.216,
+  "peak_bytes": 5649939820
+}

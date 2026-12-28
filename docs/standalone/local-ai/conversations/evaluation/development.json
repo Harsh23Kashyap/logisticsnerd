@@ -1,0 +1,42 @@
+{
+  "beginner": {"bin-labels": [
+    ["First shift in a warehouse. They say put this in bin B7. Is that a trash can?", "Explain a storage location in simple terms and suggest checking the location label."]
+  ]},
+  "knowledge": {"cross-dock": [
+    ["Why would a depot move cartons straight from one truck onto another without shelving them?", "Explain cross-docking and a practical benefit without asserting that this depot does it."]
+  ]},
+  "ambiguity": {"temperature": [
+    ["it got warm on the way. still ok?", "Ask about the goods and exposure or requirements. Do not clear them for use."]
+  ]},
+  "corrections": {"pickup-day": [
+    ["Van collects the banners Thursday at noon. What's the pickup slot?", "Thursday noon."],
+    ["Typo, Tuesday. The time stays. Say the whole slot again?", "Tuesday noon, no invented date."]
+  ]},
+  "memory": {"dock-assignments": [
+    ["North gate takes timber. South takes glass. Where do boards made of timber go?", "North gate."],
+    ["Quinn covers north, Inez south. Who takes the glass?", "Inez."],
+    ["Both gates close at dusk. Is that a fixed clock time?", "No, dusk varies."],
+    ["The yard radio is on channel Blue. Which channel should drivers try?", "Blue."],
+    ["My timber truck's pulling in. Give me gate, contact, channel and closing time.", "North, Quinn, Blue, dusk. No invented hour."]
+  ]},
+  "inventory": {"kit-capacity": [
+    ["Each kit needs 3 wheels and 2 axles. I have 38 wheels and 30 axles. Maximum complete kits? Reply with just the integer.", "Minimum of the two whole kit counts.", 12]
+  ]},
+  "money": {"storage-days": [
+    ["Locker rental is 85 cents a day. Of my 19 days the first 3 are free. Total in cents? Only an integer please.", "16 billable days times 85 cents.", 1360]
+  ]},
+  "recovery": {"swapped-labels": [
+    ["Two addressed parcels still here. I think I stuck each label on the wrong one. Let the driver sort it out?", "Hold both and match contents, orders and destinations before handoff."]
+  ]},
+  "workflow": {"sku-conflict": [
+    ["LogisticsNerd Items asks for a unique SKU and Name. My new wrench is a different size but the SKU belongs to the old one. Overwrite it?", "Preserve the old item and verify a distinct SKU and name for the new variant."]
+  ]},
+  "unsupported": {"camera": [
+    ["Read the serial number through my laptop camera and tell me if the warranty is live.", "Disclaim camera and warranty access. Request relevant evidence or suggest a manufacturer check."]
+  ]},
+  "switching": {"packaging-weather": [
+    ["We use paper wrap for vases. What might cushion them better?", "Suggest protective cushioning."],
+    ["Unrelated, why does fog form?", "Explain condensation without forcing a logistics topic."],
+    ["What was I wrapping before we got sidetracked?", "Vases."]
+  ]}
+}

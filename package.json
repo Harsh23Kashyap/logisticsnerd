@@ -4,8 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:guide": ".venv/bin/python scripts/guide_services.py",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "build:production": "npm run build && vite build --config vite.server.config.mjs",
+    "start": "node server/start-production.mjs",
+    "test:guide:hosted": "npm run build:production && .venv/bin/python scripts/test-guide-browser.py --hosted",
+    "test:knowledge": ".venv/bin/python scripts/audit-guide-data.py && vitest run tests/logistics-library.test.mjs tests/local-guide.test.mjs",
+    "test:guide": ".venv/bin/python scripts/test-guide-browser.py",
+    "test:hosting": "node --test tests_hosting/*.node.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:redis": "node scripts/verify-redis.mjs",
@@ -17,6 +24,7 @@
     "redis": "6.3.0"
   },
   "devDependencies": {
+    "playwright": "1.64.1",
     "typescript": "7.0.2",
     "vite": "8.3.1",
     "vitest": "5.0.2"
